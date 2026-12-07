@@ -1,4 +1,4 @@
-import type { AppWidgets } from "../../types";
+import type { Widgets } from "../../types";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useLayout } from "widgeton";
@@ -6,7 +6,7 @@ import { useTasks } from "../../store/utils";
 import { styles } from "../../theme/utils";
 export function DeleteActions() {
   const store = useTasks();
-  const layout = useLayout<AppWidgets>();
+  const layout = useLayout<Widgets>();
   const [pending, setPending] = useState(false);
   const remove = async () => {
     if (!store.deleting || pending) return;

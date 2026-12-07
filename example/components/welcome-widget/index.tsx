@@ -1,11 +1,11 @@
-import type { AppWidgets } from "../../types";
+import type { Widgets } from "../../types";
 import { Pressable, Text, View } from "react-native";
 import { useLayout } from "widgeton";
 import { useTasks } from "../../store/utils";
 import { styles } from "../../theme/utils";
 export function WelcomeWidget() {
   const store = useTasks();
-  const layout = useLayout<AppWidgets>();
+  const layout = useLayout<Widgets>();
   const quickAdd = () => {
     void layout
       .focus("quick-add", { position: "center" })

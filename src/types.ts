@@ -31,13 +31,13 @@ export type NativeTarget = Pick<ViewInstance, "measureInWindow"> & {
   focus?: () => void;
 };
 export type TargetRef = RefObject<NativeTarget | null>;
-export type EndReachedInfo = { distanceFromEnd: number; signal: AbortSignal };
+export type ThresholdInfo = { distanceFromEnd: number; signal: AbortSignal };
 export type Widgets<Type = unknown, Props = unknown> = {
   id: WidgetId;
   type: Type;
   props: Props;
   target?: TargetRef;
-  onEndReached?: (info: EndReachedInfo) => void | Promise<void>;
+  onThreshold?: (info: ThresholdInfo) => void | Promise<unknown>;
 };
 export type WidgetRenderer<T extends Widgets = Widgets> = (
   widget: T,
@@ -52,9 +52,11 @@ export type WidgetListProps<T extends Widgets = Widgets> = Omit<
   | "stickyHeaderConfig"
   | "onStickyHeaderChange"
   | "onEndReached"
+  | "onEndReachedThreshold"
 > & {
   widgets: readonly T[];
   render: WidgetRenderer<T>;
+  threshold?: number;
   onLoadError?: (error: unknown, id: WidgetId) => void;
 };
 export type LayoutProps<T extends Widgets = Widgets> = Omit<

@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { View } from "react-native";
 import { Layout, Mode, type Handlers } from "widgeton";
-import type { AppWidgets } from "../../types";
+import type { Widgets } from "../../types";
 import { styles } from "../../theme/utils";
 import { pageWidgets, render } from "../../registry/utils";
 const widgets = [
@@ -9,12 +9,12 @@ const widgets = [
   pageWidgets.detail,
   pageWidgets.notes,
   pageWidgets.detailActions,
-] as const satisfies readonly AppWidgets[];
+] as const satisfies readonly Widgets[];
 export function DetailsScreen() {
-  const handler = useRef<Handlers<AppWidgets>>(null);
+  const handler = useRef<Handlers<Widgets>>(null);
   return (
     <View style={styles.screen}>
-      <Layout<AppWidgets>
+      <Layout<Widgets>
         handler={handler}
         widgets={widgets}
         render={render}

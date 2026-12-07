@@ -1,4 +1,4 @@
-import type { AppWidgets } from "../../types";
+import type { Widgets } from "../../types";
 import type { InputInstance } from "../../types";
 import { useRef } from "react";
 import { Text, TextInput, View } from "react-native";
@@ -7,7 +7,7 @@ import { useTasks } from "../../store/utils";
 import { styles, colors } from "../../theme/utils";
 export function TitleWidget() {
   const target = useRef<InputInstance>(null);
-  const layout = useLayout<AppWidgets>();
+  const layout = useLayout<Widgets>();
   const { draft, setDraft } = useTasks();
   useWidgetTarget("title", target);
   return (

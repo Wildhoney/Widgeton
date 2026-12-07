@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { Layout, Mode, type EndReachedInfo, type Handlers } from "widgeton";
-import { Widget, type AppWidgets, type TaskWidget } from "../../types";
+import { Layout, Mode, type ThresholdInfo, type Handlers } from "widgeton";
+import { Widget, type Widgets, type TaskWidget } from "../../types";
 import { useTasks } from "../../store/utils";
 import { styles } from "../../theme/utils";
 import { pageWidgets, render } from "../../registry/utils";
 export function HomeScreen() {
-  const handler = useRef<Handlers<AppWidgets>>(null);
+  const handler = useRef<Handlers<Widgets>>(null);
   const store = useTasks();
   const [limit, setLimit] = useState(3);
   const [loading, setLoading] = useState(false);
@@ -38,7 +38,7 @@ export function HomeScreen() {
     setShort((value) => !value);
     setLoading(false);
   }, []);
-  const loadMore = useCallback(async ({ signal }: EndReachedInfo) => {
+  const loadMore = useCallback(async ({ signal }: ThresholdInfo) => {
     setLoading(true);
     try {
       await new Promise<void>((resolve) => setTimeout(resolve, 350));
@@ -53,7 +53,7 @@ export function HomeScreen() {
         id: "quick-add",
         type: Widget.QuickAdd,
         props: { compact: short },
-      }) satisfies AppWidgets,
+      }) satisfies Widgets,
     [short],
   );
   const pagination = useMemo(
@@ -69,8 +69,8 @@ export function HomeScreen() {
           total: filtered.length,
           onToggle: toggleShort,
         },
-        onEndReached: store.loaded && hasMore && !short ? loadMore : undefined,
-      }) satisfies AppWidgets,
+        onThreshold: store.loaded && hasMore && !short ? loadMore : undefined,
+      }) satisfies Widgets,
     [
       store.loaded,
       loading,
@@ -91,18 +91,18 @@ export function HomeScreen() {
         quickAdd,
         ...(!short ? [pageWidgets.actions] : []),
         pagination,
-      ] satisfies readonly AppWidgets[],
+      ] satisfies readonly Widgets[],
     [short, taskWidgets, quickAdd, pagination],
   );
   return (
     <View style={styles.screen}>
-      <Layout<AppWidgets>
+      <Layout<Widgets>
         handler={handler}
         widgets={widgets}
         render={render}
         mode={Mode.Scroll}
         estimatedItemSize={150}
-        onEndReachedThreshold={0.25}
+        threshold={0.25}
         onLoadError={() => store.setMessage("Could not load the next page.")}
         contentContainerStyle={{ paddingBottom: 12 }}
         keyboardShouldPersistTaps="handled"

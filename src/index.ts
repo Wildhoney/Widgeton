@@ -1,5 +1,4 @@
 export { Layout } from "./components/layout";
-export { LayoutProvider } from "./components/provider";
 export { useLayout, useLayoutRoute, useWidgetTarget } from "./utils";
 export { Mode } from "./types";
 export type {
@@ -14,5 +13,5 @@ export type {
   DialogOptions,
   DialogHandle,
   RouteParams,
-  EndReachedInfo,
+  ThresholdInfo,
 } from "./types";

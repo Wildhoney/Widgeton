@@ -70,7 +70,7 @@ test("resize threshold uses measured content plus actual keyboard overlap", () =
 test("widget IDs remain unique and pagination uses the last loader", () => {
   const load = () => {};
   const first = { id: 1, type: "title", props: {} };
-  const last = { id: "1", type: "feed", props: {}, onEndReached: load };
+  const last = { id: "1", type: "feed", props: {}, onThreshold: load };
   const inventory = inspectWidgets([first, last]);
   expect(inventory.lastLoader).toBe(last);
   expect(inventory.loaders.size).toBe(1);

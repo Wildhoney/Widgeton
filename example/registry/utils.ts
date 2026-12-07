@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import type { WidgetRenderer } from "widgeton";
-import { Widget, type AppWidgets } from "../types";
+import { Widget, type Widgets } from "../types";
 import { WelcomeWidget } from "../components/welcome-widget";
 import { TaskToolbarWidget } from "../components/task-toolbar-widget";
 import { TaskRow } from "../components/task-row";
@@ -26,9 +26,9 @@ export const pageWidgets = {
   detail: { id: "detail", type: Widget.Detail, props: {} },
   notes: { id: "notes", type: Widget.DetailNotes, props: {} },
   detailActions: { id: "actions", type: Widget.DetailActions, props: {} },
-} satisfies Record<string, AppWidgets>;
+} satisfies Record<string, Widgets>;
 
-export const render: WidgetRenderer<AppWidgets> = (item) => {
+export const render: WidgetRenderer<Widgets> = (item) => {
   switch (item.type) {
     case Widget.Welcome:
       return createElement(WelcomeWidget);

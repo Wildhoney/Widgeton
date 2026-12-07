@@ -64,7 +64,7 @@ export function inspectWidgets<T extends Widgets>(
     if (keys.has(key))
       throw new Error(`Duplicate widget id: ${String(widget.id)}`);
     keys.add(key);
-    if (widget.onEndReached) {
+    if (widget.onThreshold) {
       loaders.set(key, widget);
       lastLoader = widget;
     }

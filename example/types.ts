@@ -1,4 +1,4 @@
-import type { Widgets } from "widgeton";
+import type { Widgets as Item } from "widgeton";
 import type { ComponentRef } from "react";
 import type { TextInput } from "react-native";
 export type Task = { id: string; title: string; notes: string; done: boolean };
@@ -53,24 +53,49 @@ export type PaginationProps = {
   total: number;
   onToggle: () => void;
 };
-export type TaskWidget = Widgets<Widget.Task, TaskRowProps>;
-export type AppWidgets =
-  | Widgets<
-      | Widget.Welcome
-      | Widget.Toolbar
-      | Widget.TaskActions
-      | Widget.DetailHeader
-      | Widget.Detail
-      | Widget.DetailNotes
-      | Widget.DetailActions
-      | Widget.TitleInput
-      | Widget.NotesInput
-      | Widget.FormActions
-      | Widget.DeleteMessage
-      | Widget.DeleteActions,
-      Record<string, never>
-    >
+export type WelcomeWidget = Item<Widget.Welcome, Record<string, never>>;
+export type ToolbarWidget = Item<Widget.Toolbar, Record<string, never>>;
+export type TaskActionsWidget = Item<Widget.TaskActions, Record<string, never>>;
+export type DetailHeaderWidget = Item<
+  Widget.DetailHeader,
+  Record<string, never>
+>;
+export type DetailWidget = Item<Widget.Detail, Record<string, never>>;
+export type DetailNotesWidget = Item<Widget.DetailNotes, Record<string, never>>;
+export type DetailActionsWidget = Item<
+  Widget.DetailActions,
+  Record<string, never>
+>;
+export type TitleInputWidget = Item<Widget.TitleInput, Record<string, never>>;
+export type NotesInputWidget = Item<Widget.NotesInput, Record<string, never>>;
+export type FormActionsWidget = Item<Widget.FormActions, Record<string, never>>;
+export type DeleteMessageWidget = Item<
+  Widget.DeleteMessage,
+  Record<string, never>
+>;
+export type DeleteActionsWidget = Item<
+  Widget.DeleteActions,
+  Record<string, never>
+>;
+export type TaskWidget = Item<Widget.Task, TaskRowProps>;
+export type QuickAddWidget = Item<Widget.QuickAdd, QuickAddProps>;
+export type DialogHeaderWidget = Item<Widget.DialogHeader, DialogHeaderProps>;
+export type PaginationWidget = Item<Widget.Pagination, PaginationProps>;
+
+export type Widgets =
+  | WelcomeWidget
+  | ToolbarWidget
   | TaskWidget
-  | Widgets<Widget.QuickAdd, QuickAddProps>
-  | Widgets<Widget.DialogHeader, DialogHeaderProps>
-  | Widgets<Widget.Pagination, PaginationProps>;
+  | QuickAddWidget
+  | TaskActionsWidget
+  | DetailHeaderWidget
+  | DetailWidget
+  | DetailNotesWidget
+  | DetailActionsWidget
+  | DialogHeaderWidget
+  | TitleInputWidget
+  | NotesInputWidget
+  | FormActionsWidget
+  | DeleteMessageWidget
+  | DeleteActionsWidget
+  | PaginationWidget;

@@ -107,7 +107,7 @@ test("pagination suppresses concurrent requests and aborts on unmount", async ()
     });
   });
   const widgets: TextWidget[] = [
-    { id: "feed", type: "text", props: { text: "Feed" }, onEndReached: load },
+    { id: "feed", type: "text", props: { text: "Feed" }, onThreshold: load },
   ];
   const { unmount } = await render(
     <Layout widgets={widgets} render={renderText} {...listProps} />,
@@ -155,7 +155,7 @@ test("a failed page request reports its widget ID and permits a retry", async ()
     .mockResolvedValue(undefined);
   const onError = jest.fn();
   const widgets: TextWidget[] = [
-    { id: "page", type: "text", props: { text: "Page" }, onEndReached: load },
+    { id: "page", type: "text", props: { text: "Page" }, onThreshold: load },
   ];
   await render(
     <Layout
@@ -209,4 +209,74 @@ test("all scroll alignments respect the keyboard independently of Mode.None", as
   } finally {
     keyboard.mockReturnValue(previous);
   }
+});
+
+test("Layout automatically supplies the same handlers through context without a provider wrapper", async () => {
+  const handler = createRef<Handlers<TextWidget>>();
+  let context: Handlers<TextWidget> | undefined;
+  function Widget() {
+    context = useLayout<TextWidget>();
+    return <Text>Automatic setup</Text>;
+  }
+  const widgets = [
+    { id: "context", type: "text", props: { text: "Context" } },
+  ] as const satisfies readonly TextWidget[];
+  await render(
+    <Layout<TextWidget>
+      handler={handler}
+      widgets={widgets}
+      render={() => <Widget />}
+      {...listProps}
+    />,
+  );
+  expect(screen.getByText("Automatic setup")).toBeOnTheScreen();
+  expect(context).toBe(handler.current);
+  expect(context?.dialog.open).toBeDefined();
+});
+
+test("threshold options reach the native list and removing the callback cancels pagination", async () => {
+  let signal: AbortSignal | undefined;
+  let release: (() => void) | undefined;
+  const load = jest.fn((info: { signal: AbortSignal }) => {
+    signal = info.signal;
+    return new Promise<void>((resolve) => {
+      release = resolve;
+    });
+  });
+  const item: TextWidget = {
+    id: "page",
+    type: "text",
+    props: { text: "Page" },
+    onThreshold: load,
+  };
+  const widgets = [item];
+  const { rerender } = await render(
+    <Layout
+      widgets={widgets}
+      render={renderText}
+      threshold={0.25}
+      {...listProps}
+    />,
+  );
+  expect(observedList(widgets).props.onEndReachedThreshold).toBe(0.25);
+  await act(async () => {
+    observedList(widgets).props.onEndReached?.({ distanceFromEnd: 20 });
+  });
+  expect(load).toHaveBeenCalledTimes(1);
+  const stopped = [{ ...item, onThreshold: undefined }];
+  await rerender(
+    <Layout
+      widgets={stopped}
+      render={renderText}
+      threshold={0}
+      {...listProps}
+    />,
+  );
+  expect(observedList(stopped).props.onEndReachedThreshold).toBe(0);
+  expect(signal?.aborted).toBe(true);
+  await act(async () => {
+    observedList(stopped).props.onEndReached?.({ distanceFromEnd: 0 });
+  });
+  expect(load).toHaveBeenCalledTimes(1);
+  release?.();
 });

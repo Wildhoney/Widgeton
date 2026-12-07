@@ -1,4 +1,4 @@
-import type { AppWidgets } from "../../types";
+import type { Widgets } from "../../types";
 import { Pressable, Text, View } from "react-native";
 import { useLayout } from "widgeton";
 import { useTasks } from "../../store/utils";
@@ -8,7 +8,7 @@ import { styles } from "../../theme/utils";
 export function DetailActionsWidget() {
   const task = useCurrentTask();
   const store = useTasks();
-  const layout = useLayout<AppWidgets>();
+  const layout = useLayout<Widgets>();
   if (!task) return null;
   const edit = () => {
     store.setDraft(task);

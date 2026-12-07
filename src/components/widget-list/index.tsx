@@ -14,6 +14,7 @@ export function WidgetList<T extends Widgets>({
   listRef,
   onLoadError,
   getItemType = widgetType,
+  threshold = 0.5,
   ...props
 }: InternalListProps<T>) {
   const { loaders, lastLoader } = useMemo(
@@ -36,7 +37,7 @@ export function WidgetList<T extends Widgets>({
     },
     [],
   );
-  const load = lastLoader?.onEndReached;
+  const load = lastLoader?.onThreshold;
   const id = lastLoader?.id;
   const key = lastLoader ? widgetKey(lastLoader) : undefined;
   const onEndReached = useCallback(
@@ -76,6 +77,7 @@ export function WidgetList<T extends Widgets>({
         getItemType={getItemType}
         renderItem={renderWidgetItem}
         onEndReached={onEndReached}
+        onEndReachedThreshold={threshold}
       />
     </RendererContext.Provider>
   );

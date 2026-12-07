@@ -1,9 +1,9 @@
-import type { AppWidgets } from "../../types";
+import type { Widgets } from "../../types";
 import { Pressable, Text, View } from "react-native";
 import { useLayout } from "widgeton";
 import { styles } from "../../theme/utils";
 export function DetailHeaderWidget() {
-  const layout = useLayout<AppWidgets>();
+  const layout = useLayout<Widgets>();
   return (
     <View style={styles.detailHeader}>
       <Pressable

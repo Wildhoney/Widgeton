@@ -1,4 +1,4 @@
-import type { AppWidgets } from "../../types";
+import type { Widgets } from "../../types";
 import { Pressable, Text, View } from "react-native";
 import { useLayout } from "widgeton";
 import { useTasks } from "../../store/utils";
@@ -6,7 +6,7 @@ import { openEditor } from "../../dialog/utils";
 import { styles } from "../../theme/utils";
 export function TaskActions() {
   const store = useTasks();
-  const layout = useLayout<AppWidgets>();
+  const layout = useLayout<Widgets>();
   const createTask = () => {
     store.setDraft({ title: "", notes: "" });
     void openEditor(layout, "A new task").catch(() =>

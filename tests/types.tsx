@@ -65,3 +65,10 @@ export const oldSafe: LayoutProps<Items> = {
   // @ts-expect-error Insets use mode rather than safe.
   safe: Mode.Scroll,
 };
+
+export const queryCallback: Widgets = {
+  id: "query",
+  type: "text",
+  props: {},
+  onThreshold: async () => ({ items: [] }),
+};
