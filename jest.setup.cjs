@@ -1,0 +1,31 @@
+jest.mock("@lodev09/react-native-true-sheet", () =>
+  require("@lodev09/react-native-true-sheet/mock"),
+);
+
+jest.mock("react-native-keyboard-controller", () => {
+  const React = require("react");
+  const mock = require("react-native-keyboard-controller/jest");
+
+  return {
+    ...mock,
+    KeyboardAwareScrollView: jest.fn((props) =>
+      React.createElement(mock.KeyboardAwareScrollView, props),
+    ),
+  };
+});
+jest.mock(
+  "react-native-safe-area-context",
+  () => require("react-native-safe-area-context/jest/mock").default,
+);
+
+// Animation runs natively; keep these tests focused on the real list and ref routing.
+jest.mock("react-native-reanimated", () => {
+  const React = require("react");
+  const { Animated } = require("react-native");
+  return {
+    __esModule: true,
+    default: { View: Animated.View },
+    useSharedValue: (value) => React.useRef({ value }).current,
+    useAnimatedStyle: (factory) => factory(),
+  };
+});

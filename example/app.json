@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Widgeton Demo",
+    "slug": "widgeton-demo",
+    "scheme": "widgeton-demo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.wildhoney.widgeton.demo",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.wildhoney.widgeton.demo"
+    }
+  }
+}

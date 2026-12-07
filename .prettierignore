@@ -1,0 +1,8 @@
+CHANGELOG.md
+pnpm-lock.yaml
+example/ios
+example/android
+example/.expo
+node_modules
+coverage
+media
