@@ -2,7 +2,7 @@ import { observedListRef } from "./legend-list";
 import { render } from "@testing-library/react-native";
 import { createRef } from "react";
 import { Text } from "react-native";
-import { Layout, Mode, useWidgetTarget, type Handlers } from "../src";
+import { Surface, Mode, useWidgetTarget, type Handlers } from "../src";
 import * as geometry from "../src/utils";
 
 test("validation can reveal a nested target without focus, or focus it explicitly", async () => {
@@ -15,7 +15,7 @@ test("validation can reveal a nested target without focus, or focus it explicitl
   }
   const widgets = [{ id: "email", type: "input", props: {} }];
   await render(
-    <Layout
+    <Surface
       handler={layout}
       widgets={widgets}
       render={() => <Input />}

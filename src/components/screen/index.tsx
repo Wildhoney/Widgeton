@@ -8,7 +8,7 @@ import {
 } from "react";
 import { View, StyleSheet, useWindowDimensions } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
-import type { ContentMetrics, ScreenProps, Node } from "../../types";
+import type { ContentMetrics, ScreenProps, Widget } from "../../types";
 import {
   contentSpacing,
   naturalContentHeight,
@@ -19,7 +19,7 @@ import { renderKeyboardScroller } from "../scroller/utils";
 import { InsetEdge } from "../inset-edge";
 import { WidgetList } from "../widget-list";
 
-export function Screen<T extends Node>({
+export function Screen<T extends Widget>({
   native,
   geometry,
   offset,

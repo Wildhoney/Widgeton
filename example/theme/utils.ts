@@ -66,6 +66,7 @@ export const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   invalid: { borderColor: colors.ink },
+  multiline: { height: 96 },
   error: {
     fontSize: 12,
     lineHeight: 17,

@@ -1,16 +1,18 @@
 import { createContext, useContext, useLayoutEffect, useRef } from "react";
 import { useRoute, type RouteProp } from "@react-navigation/native";
 import { StyleSheet } from "react-native";
+import type { SharedValue } from "react-native-reanimated";
 import { Mode } from "./types";
 import type {
-  DialogActions,
+  DialogRegistry,
+  DialogControls,
   Handlers,
   NativeTarget,
   RouteParams,
   SafeGeometry,
   ScrollPosition,
   ScrollSettingsValue,
-  Node,
+  Widget,
   WidgetInventory,
   WidgetRenderer,
   TargetRegistry,
@@ -25,17 +27,20 @@ import type {
 
 export const RendererContext = createContext<unknown>(null);
 export const TargetContext = createContext<TargetRegistry | null>(null);
-export const LayoutContext = createContext<unknown>(null);
+export const SurfaceContext = createContext<unknown>(null);
 export const EnvironmentContext = createContext(false);
-export const DialogContext = createContext<unknown>(null);
+export const DialogContext = createContext<DialogRegistry | null>(null);
 export const ResizeContext = createContext(false);
+export const KeyboardHeightContext = createContext<SharedValue<number> | null>(
+  null,
+);
 export const ScrollSettings = createContext<ScrollSettingsValue>({
   enabled: true,
   bottomOffset: 0,
   extraKeyboardSpace: 0,
   scrollRef: undefined,
 });
-export function useHandler<T extends Node = Node>() {
+export function useHandler<T extends Widget = Widget>() {
   return useRef<Handlers<T>>(null);
 }
 export function contentSpacing(
@@ -86,32 +91,88 @@ export function naturalContentHeight(
     0,
   );
 }
-export function useLayout<T extends Node = Node>() {
-  const layout = useContext(LayoutContext) as Handlers<T> | null;
-  if (!layout) throw new Error("useLayout must be used inside Layout widgets.");
+export function useSurface<T extends Widget = Widget>() {
+  const layout = useContext(SurfaceContext) as Handlers<T> | null;
+  if (!layout)
+    throw new Error("useSurface must be used inside Surface widgets.");
   return layout;
 }
-export function useLayoutRoute() {
+export function useSurfaceRoute() {
   return useRoute<RouteProp<Record<string, RouteParams | undefined>>>();
 }
-export function useWidgetRenderer<T extends Node>() {
+export function useWidgetRenderer<T extends Widget>() {
   const render = useContext(RendererContext);
   if (typeof render !== "function")
-    throw new Error("Widget rows need a Layout renderer.");
+    throw new Error("Widget rows need a Surface renderer.");
   return render as WidgetRenderer<T>;
 }
-export function useDialogs<T extends Node>() {
-  const dialogs = useContext(DialogContext) as DialogActions<T> | null;
-  if (!dialogs) throw new Error("Layout is missing its dialog host.");
-  return dialogs;
+export function useDialogs() {
+  const registry = useContext(DialogContext);
+  if (!registry) throw new Error("Dialog must be mounted under Surface.");
+  return registry;
 }
-export function widgetKey(widget: Node) {
+export function createDialogRegistry(handler: unknown): DialogRegistry {
+  const entries = new Map<WidgetId, DialogControls>();
+  let active: DialogControls | undefined;
+  let queue = Promise.resolve();
+  const schedule = (operation: () => Promise<void>) => {
+    const result = queue.then(operation);
+    queue = result.catch(() => {});
+    return result;
+  };
+  return {
+    handler,
+    dismissed(id) {
+      if (active === entries.get(id)) active = undefined;
+    },
+    register(id, controls, owner) {
+      if (owner !== undefined && owner !== handler)
+        throw new Error("Dialog must use its parent Surface's handler.");
+      if (entries.has(id))
+        throw new Error(`Duplicate dialog id: ${String(id)}`);
+      entries.set(id, controls);
+      return () => {
+        if (entries.get(id) === controls) entries.delete(id);
+        if (active === controls) active = undefined;
+      };
+    },
+    actions: {
+      open: (id) =>
+        schedule(async () => {
+          const next = entries.get(id);
+          if (!next) throw new Error(`Unknown dialog id: ${String(id)}`);
+          if (active === next) return;
+          if (active) await active.close();
+          if (entries.get(id) !== next)
+            throw new Error("Dialog unmounted before opening.");
+          active = next;
+          try {
+            await next.open();
+          } catch (error) {
+            if (active === next) active = undefined;
+            throw error;
+          }
+        }),
+      close: () =>
+        schedule(async () => {
+          const current = active;
+          if (current) await current.close();
+          if (active === current) active = undefined;
+        }),
+      resize: (index) =>
+        schedule(async () => {
+          await active?.resize(index);
+        }),
+    },
+  };
+}
+export function widgetKey(widget: Widget) {
   return `${typeof widget.id}:${String(widget.id)}`;
 }
-export function widgetType(widget: Node) {
+export function widgetType(widget: Widget) {
   return String(widget.type);
 }
-export function inspectWidgets<T extends Node>(
+export function inspectWidgets<T extends Widget>(
   widgets: readonly T[],
 ): WidgetInventory<T> {
   const keys = new Set<string>();
@@ -199,7 +260,7 @@ export function useWidgetTarget(id: WidgetId, target: TargetRef) {
   const targets = useContext(TargetContext);
   useLayoutEffect(() => {
     if (!targets)
-      throw new Error("useWidgetTarget must be used inside Layout.");
+      throw new Error("useWidgetTarget must be used inside Surface.");
     targets.set(id, target);
     return () => {
       if (targets.get(id) === target) targets.delete(id);

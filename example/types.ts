@@ -1,15 +1,46 @@
-import type { ComponentRef } from "react";
+import type { ComponentRef, RefObject } from "react";
 import type { TextInput } from "react-native";
-import { Mode, type Node } from "widgeton";
-export enum Widget {
+import { Mode, type Widget, type Handlers } from "widgeton";
+export enum Type {
   Header,
   Field,
-  TermsLink,
-  TermsHeader,
-  TermsSection,
-  TermsClose,
+  ContactLink,
+  ContactType,
+  ContactField,
+  DialogHeader,
+  DialogClose,
   Setting,
 }
+export enum Id {
+  Contact,
+  Settings,
+}
+export enum ContactType {
+  Enquiry,
+  Complaint,
+}
+export type ContactField =
+  | "name"
+  | "email"
+  | "subject"
+  | "order"
+  | "date"
+  | "product"
+  | "location"
+  | "reference"
+  | "message"
+  | "resolution";
+export type ContactValues = Record<ContactField, string>;
+export type ContactErrors = Partial<Record<ContactField, string>>;
+export type ContactState = {
+  type: ContactType;
+  values: ContactValues;
+  errors: ContactErrors;
+  message: string;
+  change: (field: ContactField, value: string) => void;
+  switchType: (type: ContactType) => Promise<void>;
+  submit: () => ContactField | undefined;
+};
 export type FormMode = "signin" | "register";
 export type Field =
   | "name"
@@ -32,29 +63,37 @@ export type FormState = {
   change: (field: Field, value: string) => void;
   switchMode: (mode: FormMode) => void;
   submit: () => Promise<void>;
+  contact: ContactState;
+  openDialog: (id: Id) => Promise<void>;
 };
 export type InputInstance = ComponentRef<typeof TextInput>;
-export type HeaderWidget = Node<Widget.Header, Record<string, never>>;
-export type FieldWidget = Node<Widget.Field, { field: Field; next?: Field }>;
-export type TermsLinkWidget = Node<Widget.TermsLink, Record<string, never>>;
-export type TermsHeaderWidget = Node<
-  Widget.TermsHeader,
+export type HeaderWidget = Widget<Type.Header, Record<string, never>>;
+export type FieldWidget = Widget<Type.Field, { field: Field; next?: Field }>;
+export type ContactLinkWidget = Widget<Type.ContactLink, Record<string, never>>;
+export type ContactTypeWidget = Widget<Type.ContactType, Record<string, never>>;
+export type ContactFieldWidget = Widget<
+  Type.ContactField,
+  { field: ContactField; next?: ContactField }
+>;
+export type DialogHeaderWidget = Widget<
+  Type.DialogHeader,
   { title: string; subtitle: string }
 >;
-export type TermsSectionWidget = Node<
-  Widget.TermsSection,
-  { title: string; body: string }
->;
-export type TermsCloseWidget = Node<Widget.TermsClose, Record<string, never>>;
-export type SettingWidget = Node<
-  Widget.Setting,
+export type DialogCloseWidget = Widget<Type.DialogClose, Record<string, never>>;
+export type SettingWidget = Widget<
+  Type.Setting,
   { mode: Mode; title: string; description: string }
 >;
 export type Widgets =
   | HeaderWidget
   | FieldWidget
-  | TermsLinkWidget
-  | TermsHeaderWidget
-  | TermsSectionWidget
-  | TermsCloseWidget
+  | ContactLinkWidget
+  | ContactTypeWidget
+  | ContactFieldWidget
+  | DialogHeaderWidget
+  | DialogCloseWidget
   | SettingWidget;
+
+export type DialogComponentProps = {
+  handler: RefObject<Handlers<Widgets> | null>;
+};

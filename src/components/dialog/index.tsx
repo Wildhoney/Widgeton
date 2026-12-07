@@ -1,0 +1,102 @@
+import { TrueSheet } from "@lodev09/react-native-true-sheet";
+import type { LegendListRef } from "@legendapp/list/react-native";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { StyleSheet } from "react-native";
+import type { PendingDialog, DialogProps, Widget } from "../../types";
+import { Mode } from "../../types";
+import { useDialogs } from "../../utils";
+import { Content } from "../content";
+import { useInputClearance } from "../../hooks/input-clearance/utils";
+export function Dialog<T extends Widget>({
+  id,
+  handler,
+  detents = [0.6, 1],
+  sheet: options = {},
+  mode = Mode.Scroll,
+  offset = 0,
+  children,
+  ...props
+}: DialogProps<T>) {
+  const registry = useDialogs();
+  const sheet = useRef<TrueSheet>(null);
+  const list = useRef<LegendListRef>(null);
+  const pending = useRef<PendingDialog | null>(null);
+  const [visible, setVisible] = useState(false);
+  const [presentation, setPresentation] = useState(0);
+  const name = useId();
+  const clearance = useInputClearance();
+  if (children !== undefined)
+    throw new Error("Dialog does not accept children.");
+  useLayoutEffect(
+    () =>
+      registry.register(
+        id,
+        {
+          open: () =>
+            new Promise<void>((resolve, reject) => {
+              pending.current?.reject(new Error("Dialog request superseded."));
+              pending.current = { resolve, reject };
+              setVisible(true);
+              setPresentation((current) => current + 1);
+            }),
+          async close() {
+            await sheet.current?.dismiss();
+            setVisible(false);
+          },
+          resize: (index) => sheet.current?.resize(index) ?? Promise.resolve(),
+        },
+        handler,
+      ),
+    [registry, id, handler],
+  );
+  useLayoutEffect(() => {
+    if (!visible || !pending.current) return;
+    const request = pending.current;
+    pending.current = null;
+    if (!sheet.current) {
+      request.reject(new Error("Dialog is not ready."));
+      return;
+    }
+    void sheet.current.present().then(request.resolve, (error) => {
+      setVisible(false);
+      request.reject(error);
+    });
+  }, [visible, presentation]);
+  useEffect(
+    () => () => {
+      pending.current?.reject(new Error("Dialog unmounted before opening."));
+      pending.current = null;
+    },
+    [],
+  );
+  return (
+    <TrueSheet
+      {...options}
+      detents={detents}
+      name={name}
+      ref={sheet}
+      style={styles.fill}
+      backgroundColor={
+        options.backgroundColor ??
+        StyleSheet.flatten(props.style)?.backgroundColor
+      }
+      scrollableRef={list}
+      insetAdjustment={mode === Mode.None ? "never" : "automatic"}
+      scrollableOptions={{
+        contentInsetAdjustment: mode === Mode.None ? "never" : "automatic",
+        keyboardScrollOffset: offset + clearance,
+        ...options.scrollableOptions,
+      }}
+      onDidDismiss={(event) => {
+        registry.dismissed(id);
+        setVisible(false);
+        options.onDidDismiss?.(event);
+      }}
+    >
+      {visible ? (
+        <Content {...props} mode={mode} offset={offset} native listRef={list} />
+      ) : null}
+    </TrueSheet>
+  );
+}
+const styles = StyleSheet.create({ fill: { flex: 1 } });

@@ -11,24 +11,28 @@ The example uses your app’s `useComments` hook to fetch comment widgets, appen
 
 ```tsx
 import type { ReactElement } from "react";
-import { ActivityIndicator, Text } from "react-native";
-import { Layout, Mode, useHandler, type Node } from "widgeton";
+import { ActivityIndicator, Button, Text } from "react-native";
+import { Surface, Dialog, Mode, useHandler, type Widget } from "widgeton";
 import { useComments } from "./utils";
 
-enum Widget {
+enum Id {
+  Comments,
+}
+
+enum Type {
   Comment,
   Loading,
 }
 
-type CommentWidget = Node<Widget.Comment, { body: string }>;
-type LoadingWidget = Node<Widget.Loading, { active: boolean }>;
+type CommentWidget = Widget<Type.Comment, { body: string }>;
+type LoadingWidget = Widget<Type.Loading, { active: boolean }>;
 type Widgets = CommentWidget | LoadingWidget;
 
 function render(item: Widgets): ReactElement | null {
   switch (item.type) {
-    case Widget.Comment:
+    case Type.Comment:
       return <Text>{item.props.body}</Text>;
-    case Widget.Loading:
+    case Type.Loading:
       return item.props.active ? <ActivityIndicator /> : null;
   }
 }
@@ -41,13 +45,13 @@ function Screen(): ReactElement {
     ...comments.items,
     {
       id: "more",
-      type: Widget.Loading,
+      type: Type.Loading,
       props: { active: comments.loading },
     },
   ] satisfies Widgets[];
 
   return (
-    <Layout<Widgets>
+    <Surface<Widgets>
       handler={handler}
       widgets={widgets}
       render={render}
@@ -55,16 +59,32 @@ function Screen(): ReactElement {
       offset={16}
       threshold={0.5}
       onThreshold={comments.hasMore ? comments.loadNextPage : undefined}
-    />
+      ListHeaderComponent={
+        <Button
+          title="Open comments"
+          onPress={() => void handler.current?.dialog.open(Id.Comments)}
+        />
+      }
+    >
+      <Dialog
+        id={Id.Comments}
+        handler={handler}
+        widgets={widgets}
+        render={render}
+        offset={16}
+        threshold={0.5}
+        onThreshold={comments.hasMore ? comments.loadNextPage : undefined}
+      />
+    </Surface>
   );
 }
 ```
 
 `onThreshold` receives `{ signal, distanceFromEnd }`. Forward the signal to your request; concurrent calls are deduplicated. `threshold: 0.5` triggers within half a viewport of the end. Remove the callback to stop loading and cancel pending work.
 
-Widgets can also define `onThreshold`; a list-level callback takes priority. `dialog.open(widgets, { style, threshold, onThreshold })` uses the same settings, and `dialog.update(widgets)` replaces its list without reopening it.
+Widgets can also define `onThreshold`; a list-level callback takes priority. Nested `Dialog` components use the same list props. Give each an enum id and the shared handler, then call `handler.current?.dialog.open(Id.Comments)`. Only one drawer opens at a time; changing its props updates the content.
 
-Return your own components from `render`; they can use hooks. `useLayout<Widgets>()` exposes the same controls as `handler.current`, including `scroll`, `focus`, and `dialog.open` / `dialog.close`.
+Return your own components from `render`; they can use hooks. `useSurface<Widgets>()` exposes the same controls as `handler.current`, including `scroll`, `focus`, and `dialog.open` / `dialog.close`.
 
 `offset` sets the space between the focused input and keyboard when scrolling is needed; it defaults to `0`.
 

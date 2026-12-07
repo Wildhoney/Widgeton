@@ -1,17 +1,18 @@
 import { createRef } from "react";
 import { Text } from "react-native";
 import {
-  Layout,
+  Surface,
+  Dialog,
   Mode,
-  useLayout,
+  useSurface,
   useHandler,
   type Handlers,
-  type LayoutProps,
-  type DialogOptions,
-  type Node,
+  type SurfaceProps,
+  type DialogProps,
+  type Widget,
 } from "../src";
 type Items =
-  Node<"header", { title: string }> | Node<"task", { done: boolean }>;
+  Widget<"header", { title: string }> | Widget<"task", { done: boolean }>;
 const widgets: Items[] = [
   { id: "heading", type: "header", props: { title: "Tasks" } },
 ];
@@ -19,7 +20,7 @@ const handler = createRef<Handlers<Items>>();
 export function TypedLayout() {
   const localHandler = useHandler<Items>();
   return (
-    <Layout<Items>
+    <Surface<Items>
       handler={localHandler}
       widgets={widgets}
       mode={Mode.Scroll}
@@ -35,48 +36,51 @@ export function TypedLayout() {
   );
 }
 export function TypedHook() {
-  const layout = useLayout<Items>();
-  // @ts-expect-error Dialog data must belong to the same renderer's union.
-  void layout.dialog.open([{ id: "bad", type: "unknown", props: {} }]);
+  const layout = useSurface<Items>();
+  void layout.dialog.open(0);
   return null;
 }
 // @ts-expect-error Missing matching props for the discriminant.
 export const invalid: Items = { id: 1, type: "task", props: { title: "No" } };
-export const callback: Node = {
+export const callback: Widget = {
   id: 2,
   type: "header",
   props: {},
-  // @ts-expect-error Node do not contain rendering callbacks.
+  // @ts-expect-error Widget do not contain rendering callbacks.
   render: () => null,
 };
 // @ts-expect-error Stickiness is not part of the widget data model.
-export const stuck: Node = { id: 3, type: "header", props: {}, stuck: true };
-export const props: LayoutProps<Items> = {
+export const stuck: Widget = { id: 3, type: "header", props: {}, stuck: true };
+export const props: SurfaceProps<Items> = {
   handler,
   widgets,
   render: () => null,
 };
-export const oldRef: LayoutProps<Items> = {
+export const oldRef: SurfaceProps<Items> = {
   widgets,
   render: () => null,
   // @ts-expect-error The imperative handle uses the handler prop.
   ref: handler,
 };
-export const oldSafe: LayoutProps<Items> = {
+export const oldSafe: SurfaceProps<Items> = {
   widgets,
   render: () => null,
   // @ts-expect-error Insets use mode rather than safe.
   safe: Mode.Scroll,
 };
 
-export const queryCallback: Node = {
+export const queryCallback: Widget = {
   id: "query",
   type: "text",
   props: {},
   onThreshold: async () => ({ items: [] }),
 };
 
-export const dialogOptions: DialogOptions<Items> = {
+export const dialogProps: DialogProps<Items> = {
+  id: 0,
+  handler,
+  widgets,
+  render: () => null,
   style: { paddingHorizontal: 12 },
   threshold: 0.25,
   onThreshold: async ({ signal, distanceFromEnd }) => ({
@@ -84,10 +88,16 @@ export const dialogOptions: DialogOptions<Items> = {
     distanceFromEnd,
   }),
 };
-export function updateTypedDialog() {
-  void handler.current?.dialog.update(widgets);
-  void handler.current?.dialog.update([
-    // @ts-expect-error Updates keep the owning renderer's widget union.
-    { id: "wrong", type: "other", props: {} },
-  ]);
+export const nestedDialog: DialogProps<Items> = {
+  ...dialogProps,
+  // @ts-expect-error A Dialog cannot have children.
+  children: <Text>No nesting</Text>,
+};
+export const invalidDialog: DialogProps<Items> = {
+  ...dialogProps,
+  // @ts-expect-error Dialog keeps its renderer's widget union.
+  widgets: [{ id: "bad", type: "unknown", props: {} }],
+};
+export function TypedDialog() {
+  return <Dialog {...dialogProps} />;
 }

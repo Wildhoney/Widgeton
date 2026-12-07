@@ -36,5 +36,6 @@ jest.mock("react-native-reanimated", () => {
     },
     useScrollViewOffset: jest.fn(() => React.useRef({ value: 0 }).current),
     runOnJS: (callback) => callback,
+    withTiming: jest.fn((value) => value),
   };
 });

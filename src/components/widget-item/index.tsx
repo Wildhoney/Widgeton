@@ -1,7 +1,7 @@
 import { memo } from "react";
-import type { Node, WidgetItemProps, WidgetItemComponent } from "../../types";
+import type { Widget, WidgetItemProps, WidgetItemComponent } from "../../types";
 import { useWidgetRenderer } from "../../utils";
-export const WidgetItem = memo(function WidgetItem<T extends Node>({
+export const WidgetItem = memo(function WidgetItem<T extends Widget>({
   widget,
 }: WidgetItemProps<T>) {
   const render = useWidgetRenderer<T>();

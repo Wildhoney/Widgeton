@@ -1,11 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { useContext, type ReactElement } from "react";
 import * as native from "react-native";
 import * as animated from "react-native-reanimated";
 import {
   useKeyboardHandler,
   useReanimatedKeyboardAnimation,
-  useKeyboardState,
 } from "react-native-keyboard-controller";
 import { Viewport } from "../src/components/viewport";
 import { ResizeContext } from "../src/utils";
@@ -29,11 +28,9 @@ test.each([
       .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
     const styles = jest.spyOn(animated, "useAnimatedStyle");
     const animation = jest.mocked(useReanimatedKeyboardAnimation)();
-    const keyboard = useKeyboardState((state) => state);
     animation.height.value = 0;
-    keyboard.height = 0;
     try {
-      const { rerender } = await render(
+      await render(
         <Viewport contentHeight={content}>
           <ResizeProbe />
         </Viewport>,
@@ -43,18 +40,19 @@ test.each([
         "layout",
         { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } } },
       );
-      keyboard.height = 335;
-      await rerender(
-        <Viewport contentHeight={content}>
-          <ResizeProbe />
-        </Viewport>,
+      const handler = jest.mocked(useKeyboardHandler).mock.calls.at(-1)![0];
+      const style = () => styles.mock.calls.at(-1)![0]();
+      await act(() =>
+        handler.onStart?.({
+          height: 335,
+          progress: 1,
+          duration: 250,
+          target: 0,
+        }),
       );
       expect(screen.getByTestId("resizing").props.children).toBe(
         String(content <= 509),
       );
-      const handler = jest.mocked(useKeyboardHandler).mock.calls.at(-1)![0];
-      const style = () => styles.mock.calls.at(-1)![0]();
-      handler.onStart?.({ height: 335, progress: 1, duration: 250, target: 0 });
       animation.height.value = -167;
       expect(style()).toMatchObject({ flex: 0, height: moving });
       animation.height.value = -335;
@@ -72,15 +70,83 @@ test.each([
         return Number(style().height);
       });
       expect(closing).toEqual([...closing].sort((a, b) => a - b));
-      handler.onEnd?.({ height: 0, progress: 0, duration: 250, target: 0 });
+      await act(() =>
+        handler.onEnd?.({ height: 0, progress: 0, duration: 250, target: 0 }),
+      );
       animation.height.value = 0;
-      keyboard.height = 0;
       expect(style()).toMatchObject({ flex: 0, height: 844 });
     } finally {
       animation.height.value = 0;
-      keyboard.height = 0;
       styles.mockRestore();
       dimensions.mockRestore();
     }
   },
 );
+
+test("switching focused inputs smooths a transient keyboard-height change without dropping the flexible footer", async () => {
+  const dimensions = jest
+    .spyOn(
+      jest.requireActual<typeof native>("react-native"),
+      "useWindowDimensions",
+    )
+    .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+  const styles = jest.spyOn(animated, "useAnimatedStyle");
+  const animation = jest.mocked(useReanimatedKeyboardAnimation)();
+  const timing = jest.mocked(animated.withTiming);
+  animation.height.value = 0;
+  try {
+    await render(
+      <Viewport contentHeight={470}>
+        <ResizeProbe />
+      </Viewport>,
+    );
+    await fireEvent(
+      screen.getByTestId("widgeton-keyboard-viewport").parent!,
+      "layout",
+      {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } },
+      },
+    );
+    const handler = jest.mocked(useKeyboardHandler).mock.calls.at(-1)![0];
+    const [prepare, react] = jest
+      .mocked(animated.useAnimatedReaction)
+      .mock.calls.at(-1)!;
+    const style = () => styles.mock.calls.at(-1)![0]();
+    await act(() =>
+      handler.onStart?.({ height: 335, progress: 1, duration: 250, target: 1 }),
+    );
+    animation.height.value = -335;
+    await act(() => react(prepare(), 0));
+    await act(() =>
+      handler.onEnd?.({ height: 335, progress: 1, duration: 250, target: 1 }),
+    );
+    expect(style().height).toBe(509);
+    timing.mockReturnValue(335);
+    await act(() =>
+      handler.onStart?.({ height: 335, progress: 1, duration: 0, target: 2 }),
+    );
+    animation.height.value = -292;
+    await act(() => react(prepare(), 335));
+    expect(style().height).toBe(509);
+    expect(screen.getByTestId("resizing").props.children).toBe("true");
+    animation.height.value = -335;
+    await act(() => react(prepare(), 292));
+    const completion = timing.mock.calls.at(-1)?.[2];
+    await act(() => completion?.(true));
+    await act(() =>
+      handler.onStart?.({ height: 0, progress: 0, duration: 250, target: 2 }),
+    );
+    animation.height.value = -167;
+    expect(style().height).toBe(677);
+    animation.height.value = 0;
+    await act(() =>
+      handler.onEnd?.({ height: 0, progress: 0, duration: 250, target: 2 }),
+    );
+    expect(style().height).toBe(844);
+  } finally {
+    timing.mockImplementation((value) => value);
+    animation.height.value = 0;
+    styles.mockRestore();
+    dimensions.mockRestore();
+  }
+});

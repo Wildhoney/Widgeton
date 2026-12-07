@@ -1,14 +1,14 @@
 import type { ReactElement } from "react";
 import { useRef } from "react";
 import { Text, TextInput, View } from "react-native";
-import { useLayout, useWidgetTarget } from "widgeton";
+import { useSurface, useWidgetTarget } from "widgeton";
 import type { FieldWidget, InputInstance, Widgets } from "../../types";
 import { labels, useForm } from "../../utils";
 import { colors, styles } from "../../theme/utils";
 export function FormField({ field, next }: FieldWidget["props"]): ReactElement {
   const target = useRef<InputInstance>(null);
   useWidgetTarget(field, target);
-  const layout = useLayout<Widgets>();
+  const layout = useSurface<Widgets>();
   const form = useForm();
   const password = field === "password" || field === "confirm";
   const error = form.errors[field];

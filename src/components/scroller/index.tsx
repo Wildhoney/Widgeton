@@ -1,33 +1,25 @@
-import { useCallback, useContext, useState } from "react";
+import { useCallback, useContext } from "react";
 import {
   KeyboardAwareScrollView,
-  useFocusedInputHandler,
-  useReanimatedFocusedInput,
   useKeyboardHandler,
 } from "react-native-keyboard-controller";
 import {
-  runOnJS,
   useAnimatedReaction,
   useSharedValue,
   useAnimatedRef,
   useScrollViewOffset,
 } from "react-native-reanimated";
-import type {
-  CaretPosition,
-  KeyboardScrollerProps,
-  SetScrollRef,
-} from "../../types";
+import type { KeyboardScrollerProps, SetScrollRef } from "../../types";
 import type { ScrollView } from "react-native";
-import { caretClearance, ScrollSettings } from "../../utils";
+import { KeyboardHeightContext, ScrollSettings } from "../../utils";
+import { useInputClearance } from "../../hooks/input-clearance/utils";
 export function KeyboardScroller({ ref, ...props }: KeyboardScrollerProps) {
   const { scrollRef, footerShift, ...settings } = useContext(ScrollSettings);
+  const keyboardHeight = useContext(KeyboardHeightContext);
   const nativeRef = useAnimatedRef<ScrollView>();
   const scroll = useScrollViewOffset(nativeRef);
   const baseline = useSharedValue(0);
   const tracking = useSharedValue(false);
-  const { input } = useReanimatedFocusedInput();
-  const caret = useSharedValue<CaretPosition>({ target: -1, y: 0 });
-  const [clearance, setClearance] = useState(0);
   useKeyboardHandler(
     {
       onStart(event) {
@@ -39,41 +31,29 @@ export function KeyboardScroller({ ref, ...props }: KeyboardScrollerProps) {
       },
       onEnd(event) {
         "worklet";
-        if (event.height === 0) {
+        if (event.height === 0 && !keyboardHeight) {
           tracking.value = false;
           if (footerShift) footerShift.value = 0;
         }
       },
     },
-    [footerShift],
+    [footerShift, keyboardHeight],
   );
   useAnimatedReaction(
-    () => (tracking.value ? scroll.value - baseline.value : null),
-    (shift) => {
-      if (footerShift && shift !== null) footerShift.value = shift;
+    () => ({
+      shift: tracking.value ? scroll.value - baseline.value : null,
+      height: keyboardHeight?.value ?? null,
+    }),
+    (current, previous) => {
+      if (current.height === 0 && previous?.height && previous.height > 0) {
+        tracking.value = false;
+        if (footerShift) footerShift.value = 0;
+      } else if (footerShift && current.shift !== null)
+        footerShift.value = current.shift;
     },
-    [footerShift],
+    [footerShift, keyboardHeight],
   );
-  useFocusedInputHandler(
-    {
-      onSelectionChange(event) {
-        "worklet";
-        caret.value = { target: event.target, y: event.selection.end.y };
-      },
-    },
-    [],
-  );
-  useAnimatedReaction(
-    () => {
-      const focused = input.value;
-      return focused?.target === caret.value.target
-        ? caretClearance(focused.layout.height, caret.value.y)
-        : 0;
-    },
-    (next, previous) => {
-      if (next !== previous) runOnJS(setClearance)(next);
-    },
-  );
+  const clearance = useInputClearance();
   const attach = useCallback<SetScrollRef>(
     (value) => {
       nativeRef(value);

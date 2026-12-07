@@ -1,14 +1,14 @@
 import type { ReactElement } from "react";
 import { useState } from "react";
-import type { TermsHeaderWidget } from "../../types";
+import type { DialogHeaderWidget } from "../../types";
 import { Pressable, Text, View } from "react-native";
-import { useLayout } from "widgeton";
+import { useSurface } from "widgeton";
 import { styles } from "../../theme/utils";
-export function TermsHeader({
+export function DialogHeader({
   title,
   subtitle,
-}: TermsHeaderWidget["props"]): ReactElement {
-  const layout = useLayout();
+}: DialogHeaderWidget["props"]): ReactElement {
+  const layout = useSurface();
   const [error, setError] = useState("");
   return (
     <View style={styles.termsHeader}>

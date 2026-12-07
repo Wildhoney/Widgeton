@@ -1,22 +1,24 @@
-export { Layout } from "./components/layout";
+export { Dialog } from "./components/dialog";
+export { Surface } from "./components/surface";
 export {
   useHandler,
-  useLayout,
-  useLayoutRoute,
+  useSurface,
+  useSurfaceRoute,
   useWidgetTarget,
 } from "./utils";
 export { Mode } from "./types";
 export type {
-  LayoutProps,
+  SurfaceProps,
   Handlers,
-  Node,
+  Widget,
   WidgetRenderer,
   WidgetId,
   ScrollPosition,
   FocusOptions,
   TargetRef,
+  DialogProps,
   DialogOptions,
-  DialogHandle,
+  DialogActions,
   RouteParams,
   ThresholdInfo,
 } from "./types";

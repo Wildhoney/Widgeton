@@ -1,10 +1,10 @@
 import type { ReactElement } from "react";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { useLayout } from "widgeton";
+import { useSurface } from "widgeton";
 import { styles } from "../../theme/utils";
-export function TermsClose(): ReactElement {
-  const layout = useLayout();
+export function DialogClose(): ReactElement {
+  const layout = useSurface();
   const [error, setError] = useState("");
   return (
     <View style={styles.sheetActions}>

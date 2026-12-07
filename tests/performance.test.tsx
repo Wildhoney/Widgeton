@@ -2,9 +2,9 @@ import { observedList } from "./legend-list";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { useState } from "react";
 import { Pressable, Text } from "react-native";
-import { Layout, type Node } from "../src";
+import { Surface, type Widget } from "../src";
 
-type Item = Node<"label", { label: string }>;
+type Item = Widget<"label", { label: string }>;
 const listProps = {
   showImmediately: true,
   estimatedItemSize: 100,
@@ -17,13 +17,13 @@ test("appending a page preserves existing rows and native renderer identity", as
   const renderer = jest.fn((item: Item) => <Text>{item.props.label}</Text>);
   const initial = [first];
   const { rerender } = await render(
-    <Layout widgets={initial} render={renderer} {...listProps} />,
+    <Surface widgets={initial} render={renderer} {...listProps} />,
   );
   const nativeRender = observedList(initial).props.renderItem;
   renderer.mockClear();
   const appended = [first, second];
   await rerender(
-    <Layout widgets={appended} render={renderer} {...listProps} />,
+    <Surface widgets={appended} render={renderer} {...listProps} />,
   );
   expect(screen.getByText("B")).toBeOnTheScreen();
   expect(renderer.mock.calls.filter(([item]) => item.id === "a")).toHaveLength(
@@ -35,7 +35,9 @@ test("appending a page preserves existing rows and native renderer identity", as
   expect(observedList(appended).props.renderItem).toBe(nativeRender);
   renderer.mockClear();
   const updated = [first, { ...second, props: { label: "Changed" } }];
-  await rerender(<Layout widgets={updated} render={renderer} {...listProps} />);
+  await rerender(
+    <Surface widgets={updated} render={renderer} {...listProps} />,
+  );
   expect(screen.getByText("Changed")).toBeOnTheScreen();
   expect(renderer.mock.calls.filter(([item]) => item.id === "a")).toHaveLength(
     0,
@@ -57,7 +59,7 @@ test("a changed renderer updates output while preserving component state", async
     { id: "counter", type: "label", props: { label: "Before" } },
   ];
   const { rerender } = await render(
-    <Layout
+    <Surface
       widgets={widgets}
       render={(item) => <Counter label={item.props.label} />}
       {...listProps}
@@ -66,7 +68,7 @@ test("a changed renderer updates output while preserving component state", async
   const adapter = observedList(widgets).props.renderItem;
   await fireEvent.press(screen.getByRole("button"));
   await rerender(
-    <Layout
+    <Surface
       widgets={widgets}
       render={() => <Counter label="After" />}
       {...listProps}
@@ -83,7 +85,7 @@ test("an infinite dataset is virtualized rather than rendering every row", async
     props: { label: `Row ${id}` },
   }));
   const renderer = jest.fn((item: Item) => <Text>{item.props.label}</Text>);
-  await render(<Layout widgets={widgets} render={renderer} {...listProps} />);
+  await render(<Surface widgets={widgets} render={renderer} {...listProps} />);
   expect(screen.getByText("Row 0")).toBeOnTheScreen();
   expect(renderer.mock.calls.length).toBeLessThan(1000);
 });

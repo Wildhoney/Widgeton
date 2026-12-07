@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
-import { Mode } from "widgeton";
-import { Widget } from "./types";
+import { Keyboard } from "react-native";
+import { Mode, type Handlers } from "widgeton";
+import { ContactType, Type } from "./types";
 import type {
   Errors,
   Field,
@@ -8,6 +9,10 @@ import type {
   FormState,
   Values,
   Widgets,
+  ContactField,
+  ContactValues,
+  ContactErrors,
+  ContactState,
 } from "./types";
 export const FormContext = createContext<FormState | null>(null);
 export function useForm() {
@@ -67,80 +72,112 @@ export function validate(values: Values, mode: FormMode): Errors {
 function formWidgets(mode: FormMode): readonly Widgets[] {
   const names = fields[mode];
   return [
-    { id: "header", type: Widget.Header, props: {} },
+    { id: "header", type: Type.Header, props: {} },
     ...names.map((field, index) => ({
       id: field,
-      type: Widget.Field as const,
+      type: Type.Field as const,
       props: { field, next: names[index + 1] },
     })),
-    { id: "terms", type: Widget.TermsLink, props: {} },
+    { id: "terms", type: Type.ContactLink, props: {} },
   ];
 }
 export const forms = {
   signin: formWidgets("signin"),
   register: formWidgets("register"),
 };
-export const terms = [
-  {
-    id: "header",
-    type: Widget.TermsHeader,
-    props: {
-      title: "Terms & conditions",
-      subtitle: "Sample terms for this example",
+export const contactFields: Record<ContactType, readonly ContactField[]> = {
+  [ContactType.Enquiry]: ["email", "message"],
+  [ContactType.Complaint]: [
+    "name",
+    "email",
+    "subject",
+    "order",
+    "date",
+    "product",
+    "location",
+    "reference",
+    "message",
+    "resolution",
+  ],
+};
+export const contactLabels: Record<ContactField, string> = {
+  name: "Your name",
+  email: "Contact email",
+  subject: "Subject",
+  order: "Order number",
+  date: "Date of incident",
+  product: "Product or service",
+  location: "Location",
+  reference: "Previous case reference",
+  message: "Your message",
+  resolution: "Requested resolution",
+};
+export const emptyContact: ContactValues = {
+  name: "",
+  email: "",
+  subject: "",
+  order: "",
+  date: "",
+  product: "",
+  location: "",
+  reference: "",
+  message: "",
+  resolution: "",
+};
+export function contactId(field: ContactField): string {
+  return `contact:${field}`;
+}
+export function validateContact(
+  values: ContactValues,
+  type: ContactType,
+): ContactErrors {
+  const errors: ContactErrors = {};
+  for (const field of contactFields[type]) {
+    if (field !== "reference" && !values[field].trim())
+      errors[field] = `${contactLabels[field]} is required.`;
+  }
+  if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
+    errors.email = "Enter a valid email address.";
+  return errors;
+}
+function contactWidgets(type: ContactType): readonly Widgets[] {
+  const fields = contactFields[type];
+  return [
+    {
+      id: "contact:header",
+      type: Type.DialogHeader,
+      props: { title: "Contact us", subtitle: "Demo form — nothing is sent" },
     },
-  },
-  {
-    id: "about",
-    type: Widget.TermsSection,
-    props: {
-      title: "About this example",
-      body: "These sample terms demonstrate a native drawer. They are placeholder content for the demo.",
-    },
-  },
-  {
-    id: "account",
-    type: Widget.TermsSection,
-    props: {
-      title: "Your account",
-      body: "Use the forms to try field validation and keyboard handling. Submitting a form shows a local confirmation; it does not create a real account.",
-    },
-  },
-  {
-    id: "privacy",
-    type: Widget.TermsSection,
-    props: {
-      title: "Your details",
-      body: "The values you enter stay in memory while the example is open. They are not sent to a server or saved on the device.",
-    },
-  },
-  {
-    id: "security",
-    type: Widget.TermsSection,
-    props: {
-      title: "Passwords",
-      body: "Password fields hide their contents. Use sample details when trying the example.",
-    },
-  },
-  {
-    id: "changes",
-    type: Widget.TermsSection,
-    props: {
-      title: "Making changes",
-      body: "Switch between Sign in and Register on the same page. Entered values stay available while you compare the short and long forms.",
-    },
-  },
-  { id: "close", type: Widget.TermsClose, props: {} },
-] as const satisfies readonly Widgets[];
+    { id: "contact:type", type: Type.ContactType, props: {} },
+    ...fields.map((field, index) => ({
+      id: contactId(field),
+      type: Type.ContactField as const,
+      props: { field, next: fields[index + 1] },
+    })),
+  ];
+}
+export const contacts = {
+  [ContactType.Enquiry]: contactWidgets(ContactType.Enquiry),
+  [ContactType.Complaint]: contactWidgets(ContactType.Complaint),
+};
+export async function submitContact(
+  layout: Handlers<Widgets>,
+  form: ContactState,
+): Promise<void> {
+  const invalid = form.submit();
+  if (invalid) await layout.focus(contactId(invalid));
+  else Keyboard.dismiss();
+}
 
 export const settings = [
   {
     id: "header",
-    type: Widget.TermsHeader,
-    props: { title: "Layout settings", subtitle: "Safe-area mode" },
+    type: Type.DialogHeader,
+    props: { title: "Surface settings", subtitle: "Safe-area mode" },
   },
   {
     id: "none",
-    type: Widget.Setting,
+    type: Type.Setting,
     props: {
       mode: Mode.None,
       title: "None",
@@ -149,7 +186,7 @@ export const settings = [
   },
   {
     id: "scroll",
-    type: Widget.Setting,
+    type: Type.Setting,
     props: {
       mode: Mode.Scroll,
       title: "Scroll",
@@ -158,12 +195,12 @@ export const settings = [
   },
   {
     id: "offset",
-    type: Widget.Setting,
+    type: Type.Setting,
     props: {
       mode: Mode.Offset,
       title: "Offset",
       description: "Keep content below the top safe area.",
     },
   },
-  { id: "done", type: Widget.TermsClose, props: {} },
+  { id: "done", type: Type.DialogClose, props: {} },
 ] as const satisfies readonly Widgets[];

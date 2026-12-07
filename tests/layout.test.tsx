@@ -4,10 +4,17 @@ import { createRef } from "react";
 import { Text } from "react-native";
 import { TrueSheet } from "@lodev09/react-native-true-sheet/mock";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { Layout, Mode, useLayout, type Handlers, type Node } from "../src";
+import {
+  Surface,
+  Dialog,
+  Mode,
+  useSurface,
+  type Handlers,
+  type Widget,
+} from "../src";
 import * as viewport from "../src/components/viewport";
 
-type TextWidget = Node<"text", { text: string }>;
+type TextWidget = Widget<"text", { text: string }>;
 const renderText = (item: TextWidget) => <Text>{item.props.text}</Text>;
 const listProps = {
   estimatedListSize: { width: 400, height: 600 },
@@ -23,7 +30,7 @@ test("a flexible list footer does not count its empty space as content height", 
   ];
   try {
     await render(
-      <Layout
+      <Surface
         widgets={widgets}
         render={renderText}
         mode={Mode.None}
@@ -82,7 +89,7 @@ test("handler resolves stable IDs and offsets on its own list", async () => {
     { id: "hello", type: "text", props: { text: "Hello" } },
   ];
   await render(
-    <Layout<TextWidget>
+    <Surface<TextWidget>
       handler={handler}
       widgets={widgets}
       render={renderText}
@@ -116,7 +123,7 @@ test("dialogs inherit the renderer and keep list controls independent", async ()
   ];
   let dialogLayout: Handlers<TextWidget> | undefined;
   function DialogWidget() {
-    dialogLayout = useLayout<TextWidget>();
+    dialogLayout = useSurface<TextWidget>();
     return <Text>Notes dialog</Text>;
   }
   const renderItem = (item: TextWidget) =>
@@ -125,20 +132,26 @@ test("dialogs inherit the renderer and keep list controls independent", async ()
     { id: "notes", type: "text", props: { text: "Notes" } },
   ];
   await render(
-    <Layout
+    <Surface
       handler={handler}
       widgets={main}
       render={renderItem}
       {...listProps}
-    />,
+    >
+      <Dialog
+        id="notes"
+        handler={handler}
+        widgets={notes}
+        render={renderItem}
+        offset={24}
+        testID="dialog-list"
+        {...listProps}
+      />
+    </Surface>,
   );
   let opening: Promise<void> | undefined;
   await act(() => {
-    opening = handler.current?.dialog.open(notes, {
-      detents: [0.6, 1],
-      offset: 24,
-      listProps: { ...listProps, testID: "dialog-list" },
-    });
+    opening = handler.current?.dialog.open("notes");
   });
   await opening;
   await fireEvent(screen.getByTestId("dialog-list"), "layout", {
@@ -158,7 +171,7 @@ test("dialogs inherit the renderer and keep list controls independent", async ()
   await dialogLayout?.scroll("notes");
   expect(dialogScroll).toHaveBeenCalled();
   expect(mainScroll).not.toHaveBeenCalled();
-  await handler.current?.dialog.close();
+  await act(() => handler.current?.dialog.close());
   expect(sheet?.dismiss).toHaveBeenCalled();
 });
 
@@ -175,7 +188,7 @@ test("pagination suppresses concurrent requests and aborts on unmount", async ()
     { id: "feed", type: "text", props: { text: "Feed" }, onThreshold: load },
   ];
   const { unmount } = await render(
-    <Layout widgets={widgets} render={renderText} {...listProps} />,
+    <Surface widgets={widgets} render={renderText} {...listProps} />,
   );
   const end = observedList(widgets).props.onEndReached;
   await act(async () => {
@@ -188,19 +201,29 @@ test("pagination suppresses concurrent requests and aborts on unmount", async ()
   release?.();
 });
 
-test("separate Layout handlers control independent dialog hosts", async () => {
+test("separate Surface handlers control independent dialog hosts", async () => {
   const first = createRef<Handlers<TextWidget>>();
   const second = createRef<Handlers<TextWidget>>();
   await render(
     <>
-      <Layout<TextWidget> handler={first} widgets={[]} render={renderText} />
-      <Layout<TextWidget> handler={second} widgets={[]} render={renderText} />
+      <Surface<TextWidget> handler={first} widgets={[]} render={renderText}>
+        <Dialog
+          id="first"
+          handler={first}
+          widgets={[]}
+          render={renderText}
+          detents={[0.4, 0.8]}
+        />
+      </Surface>
+      <Surface<TextWidget> handler={second} widgets={[]} render={renderText}>
+        <Dialog id="second" handler={second} widgets={[]} render={renderText} />
+      </Surface>
     </>,
   );
   const [firstSheet, secondSheet] = Object.values(TrueSheet.instances);
   let opening: Promise<void> | undefined;
   await act(() => {
-    opening = first.current?.dialog.open([], { detents: [0.4, 0.8] });
+    opening = first.current?.dialog.open("first");
   });
   await opening;
   expect(firstSheet?.present).toHaveBeenCalledTimes(1);
@@ -209,7 +232,7 @@ test("separate Layout handlers control independent dialog hosts", async () => {
   await second.current?.dialog.close();
   expect(firstSheet?.resize).toHaveBeenCalledWith(1);
   expect(firstSheet?.dismiss).not.toHaveBeenCalled();
-  expect(secondSheet?.dismiss).toHaveBeenCalledTimes(1);
+  expect(secondSheet?.dismiss).not.toHaveBeenCalled();
 });
 
 test("a failed page request reports its widget ID and permits a retry", async () => {
@@ -223,7 +246,7 @@ test("a failed page request reports its widget ID and permits a retry", async ()
     { id: "page", type: "text", props: { text: "Page" }, onThreshold: load },
   ];
   await render(
-    <Layout
+    <Surface
       widgets={widgets}
       render={renderText}
       onLoadError={onError}
@@ -254,7 +277,7 @@ test("all scroll alignments respect the keyboard independently of Mode.None", as
       { id: "field", type: "text", props: { text: "Field" } },
     ];
     await render(
-      <Layout
+      <Surface
         handler={handler}
         widgets={widgets}
         render={renderText}
@@ -276,18 +299,18 @@ test("all scroll alignments respect the keyboard independently of Mode.None", as
   }
 });
 
-test("Layout automatically supplies the same handlers through context without a provider wrapper", async () => {
+test("Surface automatically supplies the same handlers through context without a provider wrapper", async () => {
   const handler = createRef<Handlers<TextWidget>>();
   let context: Handlers<TextWidget> | undefined;
   function Widget() {
-    context = useLayout<TextWidget>();
+    context = useSurface<TextWidget>();
     return <Text>Automatic setup</Text>;
   }
   const widgets = [
     { id: "context", type: "text", props: { text: "Context" } },
   ] as const satisfies readonly TextWidget[];
   await render(
-    <Layout<TextWidget>
+    <Surface<TextWidget>
       handler={handler}
       widgets={widgets}
       render={() => <Widget />}
@@ -316,7 +339,7 @@ test("threshold options reach the native list and removing the callback cancels 
   };
   const widgets = [item];
   const { rerender } = await render(
-    <Layout
+    <Surface
       widgets={widgets}
       render={renderText}
       threshold={0.25}
@@ -330,7 +353,7 @@ test("threshold options reach the native list and removing the callback cancels 
   expect(load).toHaveBeenCalledTimes(1);
   const stopped = [{ ...item, onThreshold: undefined }];
   await rerender(
-    <Layout
+    <Surface
       widgets={stopped}
       render={renderText}
       threshold={0}

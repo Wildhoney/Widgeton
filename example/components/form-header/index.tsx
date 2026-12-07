@@ -1,14 +1,11 @@
 import type { ReactElement } from "react";
 import { Pressable, Text, View } from "react-native";
-import { settings, useForm } from "../../utils";
-import { useLayout } from "widgeton";
-import type { Widgets } from "../../types";
-import { colors } from "../../theme/utils";
+import { useForm } from "../../utils";
+import { Id } from "../../types";
 import { useState } from "react";
 import { styles } from "../../theme/utils";
 export function FormHeader(): ReactElement {
   const form = useForm();
-  const layout = useLayout<Widgets>();
   const [error, setError] = useState("");
   return (
     <View style={styles.header}>
@@ -19,13 +16,8 @@ export function FormHeader(): ReactElement {
           accessibilityLabel="Settings"
           style={styles.settingsButton}
           onPress={() =>
-            void layout.dialog
-              .open(settings, {
-                detents: [0.5, 0.85],
-                offset: 16,
-                style: { backgroundColor: colors.background },
-                listProps: { testID: "settings-list", estimatedItemSize: 90 },
-              })
+            void form
+              .openDialog(Id.Settings)
               .catch(() => setError("Could not open settings."))
           }
         >
