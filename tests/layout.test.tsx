@@ -3,13 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createRef } from "react";
 import { Text } from "react-native";
 import { TrueSheet } from "@lodev09/react-native-true-sheet/mock";
-import {
-  Layout,
-  Mode,
-  useLayout,
-  type LayoutHandle,
-  type Widgets,
-} from "../src";
+import { Layout, Mode, useLayout, type Handlers, type Widgets } from "../src";
 
 type TextWidget = Widgets<"text", { text: string }>;
 const renderText = (item: TextWidget) => <Text>{item.props.text}</Text>;
@@ -20,7 +14,7 @@ const listProps = {
 };
 
 test("handler resolves stable IDs and offsets on its own list", async () => {
-  const handler = createRef<LayoutHandle<TextWidget>>();
+  const handler = createRef<Handlers<TextWidget>>();
   const widgets: TextWidget[] = [
     { id: "hello", type: "text", props: { text: "Hello" } },
   ];
@@ -53,11 +47,11 @@ test("handler resolves stable IDs and offsets on its own list", async () => {
 });
 
 test("dialogs inherit the renderer and keep list controls independent", async () => {
-  const handler = createRef<LayoutHandle<TextWidget>>();
+  const handler = createRef<Handlers<TextWidget>>();
   const main: TextWidget[] = [
     { id: "main", type: "text", props: { text: "Main" } },
   ];
-  let dialogLayout: LayoutHandle<TextWidget> | undefined;
+  let dialogLayout: Handlers<TextWidget> | undefined;
   function DialogWidget() {
     dialogLayout = useLayout<TextWidget>();
     return <Text>Notes dialog</Text>;
@@ -130,8 +124,8 @@ test("pagination suppresses concurrent requests and aborts on unmount", async ()
 });
 
 test("separate Layout handlers control independent dialog hosts", async () => {
-  const first = createRef<LayoutHandle<TextWidget>>();
-  const second = createRef<LayoutHandle<TextWidget>>();
+  const first = createRef<Handlers<TextWidget>>();
+  const second = createRef<Handlers<TextWidget>>();
   await render(
     <>
       <Layout<TextWidget> handler={first} widgets={[]} render={renderText} />
@@ -190,7 +184,7 @@ test("all scroll alignments respect the keyboard independently of Mode.None", as
   const previous = useKeyboardState();
   keyboard.mockReturnValue({ ...previous, isVisible: true, height: 300 });
   try {
-    const handler = createRef<LayoutHandle<TextWidget>>();
+    const handler = createRef<Handlers<TextWidget>>();
     const widgets: TextWidget[] = [
       { id: "field", type: "text", props: { text: "Field" } },
     ];

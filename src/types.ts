@@ -61,7 +61,7 @@ export type LayoutProps<T extends Widgets = Widgets> = Omit<
   WidgetListProps<T>,
   "renderScrollComponent"
 > & {
-  handler?: Ref<LayoutHandle<T>>;
+  handler?: Ref<Handlers<T>>;
   mode?: Mode;
   keyboardOffset?: number;
 };
@@ -89,7 +89,7 @@ export type DialogActions<T extends Widgets = Widgets> = {
   dialog: DialogHandle<T>;
 };
 export type FocusOptions = { target?: TargetRef; position?: ScrollPosition };
-export type LayoutHandle<T extends Widgets = Widgets> = Pick<
+export type Handlers<T extends Widgets = Widgets> = Pick<
   LegendListRef,
   | "scrollToIndex"
   | "scrollToOffset"

@@ -3,7 +3,7 @@ import { useRoute, type RouteProp } from "@react-navigation/native";
 import { Mode } from "./types";
 import type {
   DialogActions,
-  LayoutHandle,
+  Handlers,
   NativeTarget,
   RouteParams,
   SafeGeometry,
@@ -29,7 +29,7 @@ export const ScrollSettings = createContext<ScrollSettingsValue>({
   scrollRef: undefined,
 });
 export function useLayout<T extends Widgets = Widgets>() {
-  const layout = useContext(LayoutContext) as LayoutHandle<T> | null;
+  const layout = useContext(LayoutContext) as Handlers<T> | null;
   if (!layout) throw new Error("useLayout must be used inside Layout widgets.");
   return layout;
 }

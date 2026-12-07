@@ -7,18 +7,18 @@ All content on a surface belongs to one infinite LegendList. Titles, forms, acti
 ```tsx
 import { useRef } from "react";
 import { Text } from "react-native";
-import { Layout, Mode, type LayoutHandle, type Widgets } from "widgeton";
+import { Layout, Mode, type Handlers, type Widgets } from "widgeton";
 
 type AppWidgets =
   Widgets<"header", { title: string }> | Widgets<"note", { body: string }>;
 
-const widgets: readonly AppWidgets[] = [
+const widgets = [
   { id: "title", type: "header", props: { title: "My notes" } },
   { id: "note", type: "note", props: { body: "A little thought" } },
-];
+] as const satisfies readonly AppWidgets[];
 
 // Module scope keeps the renderer's reference stable.
-function renderWidget(item: AppWidgets) {
+function render(item: AppWidgets) {
   switch (item.type) {
     case "header":
       return <Text>{item.props.title}</Text>;
@@ -28,13 +28,13 @@ function renderWidget(item: AppWidgets) {
 }
 
 function Screen() {
-  const handler = useRef<LayoutHandle<AppWidgets>>(null);
+  const handler = useRef<Handlers<AppWidgets>>(null);
 
   return (
     <Layout<AppWidgets>
       handler={handler}
       widgets={widgets}
-      render={renderWidget}
+      render={render}
       mode={Mode.Scroll}
     />
   );
@@ -58,7 +58,7 @@ setWidgets((current) =>
 );
 ```
 
-Use a module-level renderer or `useCallback` with its real dependencies. Inline `render={item => ...}` works, but creates a new renderer reference when the parent renders. Changing that function intentionally updates rendered rows; Widgeton does not ignore callbacks or deep-compare arbitrary props. New JSX elements from the renderer are normal React behavior, and do not by themselves remount a component with the same type and key.
+Use a module-level renderer or `useCallback` with its real dependencies. `useEffectEvent` cannot be used here because this callback runs during rendering; Effect Events belong to Effects. Inline `render={item => ...}` works, but creates a new renderer reference when the parent renders. Changing that function intentionally updates rendered rows; Widgeton does not ignore callbacks or deep-compare arbitrary props. New JSX elements from the renderer are normal React behavior, and do not by themselves remount a component with the same type and key.
 
 LegendList virtualizes the dataset. Recycling remains opt-in with `recycleItems`, because reused views can carry local component state across items; use LegendList’s recycling hooks when enabling it for stateful widgets. Known fixed-height widgets can use LegendList’s `getFixedItemSize`. See [LegendList performance guidance](https://legendapp.com/open-source/list/v3/performance/).
 

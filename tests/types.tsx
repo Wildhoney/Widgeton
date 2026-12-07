@@ -4,7 +4,7 @@ import {
   Layout,
   Mode,
   useLayout,
-  type LayoutHandle,
+  type Handlers,
   type LayoutProps,
   type Widgets,
 } from "../src";
@@ -13,7 +13,7 @@ type Items =
 const widgets: Items[] = [
   { id: "heading", type: "header", props: { title: "Tasks" } },
 ];
-const handler = createRef<LayoutHandle<Items>>();
+const handler = createRef<Handlers<Items>>();
 export function TypedLayout() {
   return (
     <Layout<Items>

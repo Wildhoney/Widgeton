@@ -28,7 +28,7 @@ export const pageWidgets = {
   detailActions: { id: "actions", type: Widget.DetailActions, props: {} },
 } satisfies Record<string, AppWidgets>;
 
-export const renderWidget: WidgetRenderer<AppWidgets> = (item) => {
+export const render: WidgetRenderer<AppWidgets> = (item) => {
   switch (item.type) {
     case Widget.Welcome:
       return createElement(WelcomeWidget);

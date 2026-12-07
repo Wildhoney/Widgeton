@@ -2,11 +2,11 @@ import { observedListRef } from "./legend-list";
 import { render } from "@testing-library/react-native";
 import { createRef } from "react";
 import { Text } from "react-native";
-import { Layout, Mode, useWidgetTarget, type LayoutHandle } from "../src";
+import { Layout, Mode, useWidgetTarget, type Handlers } from "../src";
 import * as geometry from "../src/utils";
 
 test("validation can reveal a nested target without focus, or focus it explicitly", async () => {
-  const layout = createRef<LayoutHandle>();
+  const layout = createRef<Handlers>();
   const focus = jest.fn();
   const target = { current: { focus, measureInWindow: jest.fn() } };
   function Input() {

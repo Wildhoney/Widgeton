@@ -4,7 +4,7 @@ export { useLayout, useLayoutRoute, useWidgetTarget } from "./utils";
 export { Mode } from "./types";
 export type {
   LayoutProps,
-  LayoutHandle,
+  Handlers,
   Widgets,
   WidgetRenderer,
   WidgetId,

@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Mode } from "../../types";
 import type {
-  LayoutHandle,
+  Handlers,
   SurfaceProps,
   WidgetId,
   FocusOptions,
@@ -61,7 +61,7 @@ export function Surface<T extends Widgets>({
   const [contentHeight, setContentHeight] = useState(0);
   const latest = useRef({ props, geometry, keyboard, window, native });
   latest.current = { props, geometry, keyboard, window, native };
-  const controller = useMemo<LayoutHandle<T>>(() => {
+  const controller = useMemo<Handlers<T>>(() => {
     const requireList = () => {
       if (!list.current) throw new Error("Layout is not mounted.");
       return list.current;
@@ -80,7 +80,7 @@ export function Surface<T extends Widgets>({
         ? Math.max(current.geometry.bottom, overlap)
         : current.geometry.bottom;
     };
-    const scroll: LayoutHandle<T>["scroll"] = async (id, position = "top") => {
+    const scroll: Handlers<T>["scroll"] = async (id, position = "top") => {
       const current = latest.current;
       const widget = current.props.widgets.find((item) => item.id === id);
       if (!widget) throw new Error(`Unknown widget id: ${String(id)}`);
