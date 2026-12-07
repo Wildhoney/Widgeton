@@ -21,7 +21,7 @@ import { WidgetList } from "../widget-list";
 export function Screen<T extends Widgets>({
   native,
   geometry,
-  keyboardOffset,
+  offset,
   keyboardRef,
   viewportRef,
   frameRef,
@@ -63,11 +63,11 @@ export function Screen<T extends Widgets>({
   const settings = useMemo(
     () => ({
       enabled: !resizing,
-      bottomOffset: keyboardOffset,
+      bottomOffset: offset,
       extraKeyboardSpace: -Math.max(geometry.bottom, bottomGap),
       scrollRef: keyboardRef,
     }),
-    [resizing, keyboardOffset, geometry.bottom, bottomGap, keyboardRef],
+    [resizing, offset, geometry.bottom, bottomGap, keyboardRef],
   );
   return (
     <ScrollSettings.Provider value={settings}>

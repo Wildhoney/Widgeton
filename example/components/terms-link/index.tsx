@@ -17,6 +17,7 @@ export function TermsLink(): ReactElement {
           void layout.dialog
             .open(terms, {
               detents: [0.6, 1],
+              offset: 16,
               style: { backgroundColor: colors.background },
               listProps: { testID: "terms-list", estimatedItemSize: 120 },
             })

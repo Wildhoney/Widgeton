@@ -63,6 +63,7 @@ export function App(): ReactElement {
         widgets={forms[mode]}
         render={render}
         mode={layoutMode}
+        offset={16}
         contentContainerStyle={styles.content}
         ListFooterComponent={FormActions}
         ListFooterComponentStyle={styles.footer}

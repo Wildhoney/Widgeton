@@ -22,6 +22,7 @@ export function FormHeader(): ReactElement {
             void layout.dialog
               .open(settings, {
                 detents: [0.5, 0.85],
+                offset: 16,
                 style: { backgroundColor: colors.background },
                 listProps: { testID: "settings-list", estimatedItemSize: 90 },
               })

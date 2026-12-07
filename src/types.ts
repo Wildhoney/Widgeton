@@ -70,7 +70,7 @@ export type LayoutProps<T extends Widgets = Widgets> = Omit<
 > & {
   handler?: Ref<Handlers<T>>;
   mode?: Mode;
-  keyboardOffset?: number;
+  offset?: number;
 };
 export type DialogOptions<T extends Widgets = Widgets> = Omit<
   TrueSheetProps,
@@ -86,8 +86,8 @@ export type DialogOptions<T extends Widgets = Widgets> = Omit<
   | "style"
 > &
   Pick<
-    WidgetListProps<T>,
-    "style" | "threshold" | "onThreshold" | "onLoadError"
+    LayoutProps<T>,
+    "style" | "offset" | "threshold" | "onThreshold" | "onLoadError"
   > & {
     render?: WidgetRenderer<T>;
     listProps?: Omit<
@@ -96,6 +96,7 @@ export type DialogOptions<T extends Widgets = Widgets> = Omit<
       | "render"
       | "handler"
       | "style"
+      | "offset"
       | "threshold"
       | "onThreshold"
       | "onLoadError"
@@ -166,7 +167,7 @@ export type SurfaceProps<T extends Widgets = Widgets> = LayoutProps<T> & {
 export type ScreenProps<T extends Widgets = Widgets> = WidgetListProps<T> & {
   geometry: SafeGeometry;
   native: boolean;
-  keyboardOffset: number;
+  offset: number;
   listRef: RefObject<LegendListRef | null>;
   keyboardRef: RefObject<KeyboardAwareScrollViewRef | null>;
   viewportRef: RefObject<ViewInstance | null>;

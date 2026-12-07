@@ -65,6 +65,9 @@ test("a flexible list footer does not count its empty space as content height", 
     expect(
       jest.mocked(KeyboardAwareScrollView).mock.calls.at(-1)?.[0].enabled,
     ).toBe(false);
+    expect(
+      jest.mocked(KeyboardAwareScrollView).mock.calls.at(-1)?.[0].bottomOffset,
+    ).toBe(0);
     // Reflowing the flexible footer during keyboard animation preserves this.
     await act(() => list.props.onContentSizeChange?.(400, 350));
     expect(measured.mock.calls.at(-1)?.[0].contentHeight).toBe(272);
@@ -133,6 +136,7 @@ test("dialogs inherit the renderer and keep list controls independent", async ()
   await act(() => {
     opening = handler.current?.dialog.open(notes, {
       detents: [0.6, 1],
+      offset: 24,
       listProps: { ...listProps, testID: "dialog-list" },
     });
   });
@@ -142,6 +146,7 @@ test("dialogs inherit the renderer and keep list controls independent", async ()
   });
   const sheet = Object.values(TrueSheet.instances)[0];
   expect(sheet?.present).toHaveBeenCalled();
+  expect(sheet?.props.scrollableOptions?.keyboardScrollOffset).toBe(24);
   expect(screen.getByText("Notes dialog")).toBeOnTheScreen();
   expect(dialogLayout?.dialog).toBe(handler.current?.dialog);
   const mainScroll = jest

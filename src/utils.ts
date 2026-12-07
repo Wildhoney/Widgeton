@@ -31,7 +31,7 @@ export const DialogContext = createContext<unknown>(null);
 export const ResizeContext = createContext(false);
 export const ScrollSettings = createContext<ScrollSettingsValue>({
   enabled: true,
-  bottomOffset: 16,
+  bottomOffset: 0,
   extraKeyboardSpace: 0,
   scrollRef: undefined,
 });

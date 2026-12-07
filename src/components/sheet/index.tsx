@@ -20,6 +20,7 @@ export function Sheet<T extends Widgets>({
     render: dialogRenderer,
     scrollableOptions,
     style,
+    offset = 0,
     threshold,
     onThreshold,
     onLoadError,
@@ -40,7 +41,7 @@ export function Sheet<T extends Widgets>({
       insetAdjustment={mode === Mode.None ? "never" : "automatic"}
       scrollableOptions={{
         contentInsetAdjustment: mode === Mode.None ? "never" : "automatic",
-        keyboardScrollOffset: 16,
+        keyboardScrollOffset: offset,
         ...scrollableOptions,
       }}
       onDidDismiss={onDismiss}
@@ -48,6 +49,7 @@ export function Sheet<T extends Widgets>({
       <Surface
         key={version}
         {...listProps}
+        offset={offset}
         widgets={widgets}
         style={style}
         threshold={threshold}

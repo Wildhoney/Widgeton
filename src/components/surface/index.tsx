@@ -43,7 +43,7 @@ export function Surface<T extends Widgets>({
   listRef,
   handler,
   mode = Mode.Scroll,
-  keyboardOffset = 16,
+  offset = 0,
   ...props
 }: SurfaceProps<T>) {
   const targets = useRef<TargetRegistry>(new Map());
@@ -180,7 +180,7 @@ export function Surface<T extends Widgets>({
       listRef={list}
       native={native}
       geometry={geometry}
-      keyboardOffset={keyboardOffset}
+      offset={offset}
       keyboardRef={keyboardRef}
       viewportRef={viewport}
       frameRef={frame}

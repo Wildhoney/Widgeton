@@ -10,6 +10,7 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import { TrueSheet } from "@lodev09/react-native-true-sheet/mock";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Mode } from "../src";
 import { App } from "../example/components/app";
 import { forms, settings, terms } from "../example/utils";
@@ -26,6 +27,9 @@ async function mountForm() {
 
 test("the one-page example switches between short sign in and long registration without losing values", async () => {
   await mountForm();
+  expect(
+    jest.mocked(KeyboardAwareScrollView).mock.calls.at(-1)?.[0].bottomOffset,
+  ).toBe(16);
   expect(observedList(forms.signin).props.alignItemsAtEnd).toBeUndefined();
   expect(observedList(forms.signin).props.contentContainerStyle).toEqual({
     flexGrow: 1,
