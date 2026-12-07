@@ -6,6 +6,7 @@ import type { SheetProps, Widgets } from "../../types";
 import { Mode } from "../../types";
 import { Surface } from "../surface";
 export function Sheet<T extends Widgets>({
+  version,
   widgets,
   render,
   options,
@@ -45,6 +46,7 @@ export function Sheet<T extends Widgets>({
       onDidDismiss={onDismiss}
     >
       <Surface
+        key={version}
         {...listProps}
         widgets={widgets}
         style={style}

@@ -134,6 +134,7 @@ export type SafeGeometry = {
   scroll: number;
 };
 export type DialogState<T extends Widgets = Widgets> = {
+  version: number;
   widgets: readonly T[];
   options: DialogOptions<T>;
 };

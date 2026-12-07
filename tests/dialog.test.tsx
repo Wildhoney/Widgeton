@@ -43,6 +43,53 @@ test("Layout accepts a list-level threshold callback even without widget data", 
   expect(onError).toHaveBeenCalledWith(error, undefined);
 });
 
+test("opening a different dialog cancels the previous dialog's pagination", async () => {
+  const handler = createRef<Handlers<TextWidget>>();
+  let signal: AbortSignal | undefined;
+  let release: (() => void) | undefined;
+  const load = jest.fn((info: ThresholdInfo) => {
+    signal = info.signal;
+    return new Promise<void>((resolve) => {
+      release = resolve;
+    });
+  });
+  const first: TextWidget[] = [
+    { id: "first", type: "text", props: { text: "First" } },
+  ];
+  const second: TextWidget[] = [
+    { id: "second", type: "text", props: { text: "Second" } },
+  ];
+  await render(
+    <Layout<TextWidget>
+      handler={handler}
+      widgets={[]}
+      render={renderText}
+      {...listProps}
+    />,
+  );
+  let opening: Promise<void> | undefined;
+  await act(() => {
+    opening = handler.current?.dialog.open(first, {
+      onThreshold: load,
+      listProps,
+    });
+  });
+  await opening;
+  await act(async () => {
+    observedList(first).props.onEndReached?.({ distanceFromEnd: 0 });
+  });
+  expect(load).toHaveBeenCalledTimes(1);
+  await act(() => {
+    opening = handler.current?.dialog.open(second, {
+      onThreshold: load,
+      listProps,
+    });
+  });
+  await opening;
+  expect(signal?.aborted).toBe(true);
+  release?.();
+});
+
 test("dialog.open accepts flat list styles, thresholds and an overriding callback", async () => {
   const handler = createRef<Handlers<TextWidget>>();
   const mainLoad = jest.fn();

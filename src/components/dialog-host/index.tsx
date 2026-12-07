@@ -21,6 +21,7 @@ export function DialogHost<T extends Widgets>(props: LayoutProps<T>) {
   const sheet = useRef<TrueSheet>(null);
   const name = useId();
   const [state, setState] = useState<DialogState<T>>({
+    version: 0,
     widgets: [],
     options: {},
   });
@@ -69,7 +70,11 @@ export function DialogHost<T extends Widgets>(props: LayoutProps<T>) {
             );
             updates.current = [];
             pending.current = { resolve, reject };
-            setState({ widgets, options });
+            setState((current) => ({
+              version: current.version + 1,
+              widgets,
+              options,
+            }));
           });
         },
         update(widgets) {
