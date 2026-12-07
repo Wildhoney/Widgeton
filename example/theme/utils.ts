@@ -14,6 +14,46 @@ export const colors = {
 const serif = Platform.select({ ios: "Georgia", default: "serif" });
 
 export const styles = StyleSheet.create({
+  demoLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 20,
+    paddingHorizontal: 24,
+    paddingVertical: 28,
+  },
+  inputError: { borderWidth: 1, borderColor: "#A63E45" },
+  preferenceRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 20,
+    paddingVertical: 24,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  interest: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    minHeight: 64,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    backgroundColor: "#EEE3F6",
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  demoControls: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 16,
+  },
+  demoControl: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 10,
+    backgroundColor: colors.paper,
+    borderRadius: 10,
+  },
   screen: { flex: 1, backgroundColor: colors.background },
   welcome: {
     backgroundColor: "#F4E5E8",

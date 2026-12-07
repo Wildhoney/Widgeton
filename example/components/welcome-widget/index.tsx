@@ -23,7 +23,14 @@ export function WelcomeWidget() {
           <View style={styles.markSquareSoft} />
         </View>
         <Text style={styles.brand}>Widgeton</Text>
-        <Text style={styles.edition}>A little task book</Text>
+        <Pressable
+          role="button"
+          accessibilityLabel="Back to examples"
+          style={[styles.textButton, { marginLeft: "auto" }]}
+          onPress={() => layout.navigate("examples")}
+        >
+          <Text style={styles.closeText}>Examples</Text>
+        </Pressable>
       </View>
       <Text style={styles.headline}>Small plans.{"\n"}Real progress.</Text>
       <View style={styles.welcomeBottom}>

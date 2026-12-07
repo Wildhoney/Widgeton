@@ -17,6 +17,17 @@ import { FormActions } from "../components/form-actions";
 import { DeleteWidget } from "../components/delete-widget";
 import { DeleteActions } from "../components/delete-actions";
 import { PaginationWidget } from "../components/pagination-widget";
+import { DemoHeader } from "../components/demo-header";
+import { DemoLink } from "../components/demo-link";
+import { ProfileField } from "../components/profile-field";
+import { PreferencesWidget } from "../components/preferences-widget";
+import { ReviewWidget } from "../components/review-widget";
+import { OnboardingActions } from "../components/onboarding-actions";
+import { InterestWidget } from "../components/interest-widget";
+import { InterestStatus } from "../components/interest-status";
+import { PlaygroundInput } from "../components/playground-input";
+import { PlaygroundTools } from "../components/playground-tools";
+import { DemoText } from "../components/demo-text";
 
 export const pageWidgets = {
   welcome: { id: "welcome", type: Widget.Welcome, props: {} },
@@ -62,5 +73,27 @@ export const render: WidgetRenderer<Widgets> = (item) => {
       return createElement(DeleteActions);
     case Widget.Pagination:
       return createElement(PaginationWidget, item.props);
+    case Widget.DemoHeader:
+      return createElement(DemoHeader, item.props);
+    case Widget.DemoLink:
+      return createElement(DemoLink, item.props);
+    case Widget.ProfileField:
+      return createElement(ProfileField, item.props);
+    case Widget.Preferences:
+      return createElement(PreferencesWidget);
+    case Widget.Review:
+      return createElement(ReviewWidget);
+    case Widget.OnboardingActions:
+      return createElement(OnboardingActions, item.props);
+    case Widget.Interest:
+      return createElement(InterestWidget, item.props);
+    case Widget.InterestStatus:
+      return createElement(InterestStatus, item.props);
+    case Widget.PlaygroundInput:
+      return createElement(PlaygroundInput, item.props);
+    case Widget.PlaygroundTools:
+      return createElement(PlaygroundTools, item.props);
+    case Widget.DemoText:
+      return createElement(DemoText, item.props);
   }
 };

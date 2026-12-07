@@ -101,7 +101,7 @@ export function HomeScreen() {
         widgets={widgets}
         render={render}
         mode={Mode.Scroll}
-        estimatedItemSize={150}
+        estimatedItemSize={100}
         threshold={0.25}
         onLoadError={() => store.setMessage("Could not load the next page.")}
         contentContainerStyle={{ paddingBottom: 12 }}

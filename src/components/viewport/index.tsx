@@ -54,7 +54,7 @@ export function Viewport({ children, contentHeight, style }: ViewportProps) {
       frameHeight.value,
       targetOverlap,
     );
-    return { height: frameHeight.value - (resize ? overlap : 0) };
+    return { flex: 0, height: frameHeight.value - (resize ? overlap : 0) };
   });
   return (
     <View

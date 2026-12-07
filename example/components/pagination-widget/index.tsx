@@ -20,7 +20,7 @@ export function PaginationWidget({
               ? "Loading the next local page…"
               : visible < total
                 ? `${visible} of ${total} tasks · scroll for more`
-                : `${total} tasks · all loaded`}
+                : `${total} ${total === 1 ? "task" : "tasks"} · all loaded`}
       </Text>
       <Pressable role="button" style={styles.textButton} onPress={onToggle}>
         <Text style={styles.closeText}>
