@@ -171,6 +171,10 @@ export function keyboardOverlap(
     Math.min(height, top + height - (windowHeight - keyboard)),
   );
 }
+export function caretClearance(height: number, caret: number) {
+  "worklet";
+  return Math.max(0, height - Math.max(0, caret));
+}
 export function shouldResize(content: number, height: number, overlap: number) {
   "worklet";
   return height > 0 && content + overlap <= height;

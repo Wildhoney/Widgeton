@@ -27,5 +27,7 @@ jest.mock("react-native-reanimated", () => {
     default: { View: Animated.View },
     useSharedValue: (value) => React.useRef({ value }).current,
     useAnimatedStyle: (factory) => factory(),
+    useAnimatedReaction: jest.fn(),
+    runOnJS: (callback) => callback,
   };
 });

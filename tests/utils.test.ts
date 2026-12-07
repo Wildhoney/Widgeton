@@ -1,6 +1,7 @@
 import { Mode, type ListState } from "../src/types";
 import {
   contentSpacing,
+  caretClearance,
   naturalContentHeight,
   keyboardOverlap,
   safeGeometry,
@@ -8,6 +9,13 @@ import {
   shouldResize,
   inspectWidgets,
 } from "../src/utils";
+
+test("keyboard clearance accounts for the space below the caret without adding negative padding", () => {
+  expect(caretClearance(44, 28)).toBe(16);
+  expect(caretClearance(44, 44)).toBe(0);
+  expect(caretClearance(44, 60)).toBe(0);
+  expect(caretClearance(44, -2)).toBe(44);
+});
 
 test("bottom alignment excludes flexible space but preserves user padding and safe edges", () => {
   const spacing = contentSpacing({

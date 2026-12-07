@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { View, StyleSheet, useWindowDimensions } from "react-native";
+import { useKeyboardState } from "react-native-keyboard-controller";
 import type { ContentMetrics, ScreenProps, Widgets } from "../../types";
 import {
   contentSpacing,
@@ -37,7 +38,11 @@ export function Screen<T extends Widgets>({
 }: ScreenProps<T>) {
   const window = useWindowDimensions();
   const resizing = useContext(ResizeContext);
+  const keyboardHeight = useKeyboardState((state) => state.height);
   const [bottomGap, setBottomGap] = useState(0);
+  const flexFooter =
+    (StyleSheet.flatten(props.ListFooterComponentStyle)?.flexGrow ?? 0) > 0;
+  const keyboardSpace = !native && flexFooter && !resizing;
   const metrics = useRef<ContentMetrics>({ header: 0, footer: 0, native: 0 });
   const { padding, gap, minimum } = contentSpacing(props);
   const reportHeight = useCallback(() => {
@@ -64,10 +69,20 @@ export function Screen<T extends Widgets>({
     () => ({
       enabled: !resizing,
       bottomOffset: offset,
-      extraKeyboardSpace: -Math.max(geometry.bottom, bottomGap),
+      extraKeyboardSpace: keyboardSpace
+        ? -keyboardHeight
+        : -Math.max(geometry.bottom, bottomGap),
       scrollRef: keyboardRef,
     }),
-    [resizing, offset, geometry.bottom, bottomGap, keyboardRef],
+    [
+      resizing,
+      offset,
+      geometry.bottom,
+      bottomGap,
+      keyboardRef,
+      keyboardSpace,
+      keyboardHeight,
+    ],
   );
   return (
     <ScrollSettings.Provider value={settings}>
@@ -117,6 +132,8 @@ export function Screen<T extends Widgets>({
                 edge="bottom"
                 inset={geometry.bottom}
                 slot={ListFooterComponent}
+                keyboardSpace={keyboardSpace}
+                bottomGap={bottomGap}
                 onHeight={(height) => {
                   metrics.current.footer = height;
                   reportHeight();

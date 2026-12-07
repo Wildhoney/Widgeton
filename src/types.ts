@@ -186,11 +186,14 @@ export type ScrollSettingsValue = {
 export type KeyboardScrollerProps = ScrollViewProps & {
   ref?: Ref<KeyboardAwareScrollViewRef>;
 };
+export type CaretPosition = { target: number; y: number };
 export type InsetEdgeProps = {
   edge: "top" | "bottom";
   inset: number;
   slot: WidgetListProps["ListHeaderComponent"];
   onHeight?: (height: number) => void;
+  keyboardSpace?: boolean;
+  bottomGap?: number;
 };
 export type ViewportProps = PropsWithChildren<{
   contentHeight: number;
