@@ -1,39 +1,73 @@
-import { NavigationContainer } from "@react-navigation/native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { StatusBar } from "react-native";
-import { TaskStore } from "../../store";
-import type { Routes } from "../../types";
+import type { ReactElement } from "react";
+import { useEffect, useState } from "react";
+import { Keyboard, StatusBar } from "react-native";
+import { Layout, Mode, useHandler } from "widgeton";
+import type { Errors, Field, FormMode, Values, Widgets } from "../../types";
+import { emptyValues, fields, FormContext, forms, validate } from "../../utils";
+import { render } from "../../registry/utils";
 import { colors } from "../../theme/utils";
-import { HomeScreen } from "../home-screen";
-import { DetailsScreen } from "../details-screen";
-import { ExamplesScreen } from "../examples-screen";
-import { OnboardingScreen } from "../onboarding-screen";
-import { PlaygroundScreen } from "../playground-screen";
-import { OnboardingStore } from "../../onboarding";
-const Stack = createNativeStackNavigator<Routes>();
-export function App() {
+export function App(): ReactElement {
+  const handler = useHandler<Widgets>();
+  const [mode, setMode] = useState<FormMode>("signin");
+  const [layoutMode, setLayoutMode] = useState(Mode.Scroll);
+  const [values, setValues] = useState<Values>(emptyValues);
+  const [errors, setErrors] = useState<Errors>({});
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    void handler.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [mode]);
+  const change = (field: Field, value: string) => {
+    setValues((current) => ({ ...current, [field]: value }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
+    setMessage("");
+  };
+  const submit = async () => {
+    const next = validate(values, mode);
+    setErrors(next);
+    const invalid = fields[mode].find((field) => next[field]);
+    if (invalid) {
+      await handler.current?.focus(invalid);
+      return;
+    }
+    Keyboard.dismiss();
+    setMessage(
+      mode === "signin"
+        ? "Signed in — demo complete."
+        : "Registered — demo complete.",
+    );
+  };
   return (
-    <TaskStore>
-      <OnboardingStore>
-        <StatusBar barStyle="dark-content" />
-        <NavigationContainer>
-          <Stack.Navigator
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.background },
-            }}
-          >
-            <Stack.Screen name="examples" component={ExamplesScreen} />
-            <Stack.Screen name="profile" component={OnboardingScreen} />
-            <Stack.Screen name="preferences" component={OnboardingScreen} />
-            <Stack.Screen name="review" component={OnboardingScreen} />
-            <Stack.Screen name="complete" component={OnboardingScreen} />
-            <Stack.Screen name="playground" component={PlaygroundScreen} />
-            <Stack.Screen name="index" component={HomeScreen} />
-            <Stack.Screen name="details" component={DetailsScreen} />
-          </Stack.Navigator>
-        </NavigationContainer>
-      </OnboardingStore>
-    </TaskStore>
+    <FormContext.Provider
+      value={{
+        mode,
+        layoutMode,
+        setLayoutMode,
+        values,
+        errors,
+        message,
+        change,
+        submit,
+        switchMode(next) {
+          Keyboard.dismiss();
+          setErrors({});
+          setMessage("");
+          setMode(next);
+        },
+      }}
+    >
+      <StatusBar barStyle="dark-content" />
+      <Layout<Widgets>
+        testID="auth-form"
+        handler={handler}
+        widgets={forms[mode]}
+        render={render}
+        mode={layoutMode}
+        alignItemsAtEnd={mode === "signin"}
+        maintainVisibleContentPosition={false}
+        estimatedItemSize={84}
+        keyboardShouldPersistTaps="handled"
+        style={{ backgroundColor: colors.background }}
+      />
+    </FormContext.Provider>
   );
 }

@@ -1,5 +1,10 @@
 export { Layout } from "./components/layout";
-export { useLayout, useLayoutRoute, useWidgetTarget } from "./utils";
+export {
+  useHandler,
+  useLayout,
+  useLayoutRoute,
+  useWidgetTarget,
+} from "./utils";
 export { Mode } from "./types";
 export type {
   LayoutProps,

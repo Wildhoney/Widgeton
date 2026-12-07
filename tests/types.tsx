@@ -4,6 +4,7 @@ import {
   Layout,
   Mode,
   useLayout,
+  useHandler,
   type Handlers,
   type LayoutProps,
   type DialogOptions,
@@ -16,9 +17,10 @@ const widgets: Items[] = [
 ];
 const handler = createRef<Handlers<Items>>();
 export function TypedLayout() {
+  const localHandler = useHandler<Items>();
   return (
     <Layout<Items>
-      handler={handler}
+      handler={localHandler}
       widgets={widgets}
       mode={Mode.Scroll}
       render={(item) => {

@@ -1,49 +1,40 @@
-import type { Widgets } from "../../types";
+import type { ReactElement } from "react";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { useLayout } from "widgeton";
-import { useTasks } from "../../store/utils";
+import { useForm } from "../../utils";
 import { styles } from "../../theme/utils";
-export function FormActions() {
-  const store = useTasks();
-  const layout = useLayout<Widgets>();
-  const [pending, setPending] = useState(false);
-  const disabled = pending;
-  const save = async () => {
-    if (pending) return;
-    const task = store.saveDraft();
-    if (!task) {
-      store.setMessage("A title is required.");
-      await layout
-        .focus("title")
-        .catch(() => store.setMessage("Enter a title above."));
-      return;
-    }
-    setPending(true);
-    try {
-      await layout.dialog.close();
-      layout.navigate("details", { id: task.id });
-    } catch {
-      store.setMessage("Task saved. The dialog could not close.");
-    } finally {
-      setPending(false);
-    }
-  };
+export function FormActions(): ReactElement {
+  const form = useForm();
+  const [error, setError] = useState("");
   return (
-    <View style={styles.saveArea}>
+    <View style={styles.actions}>
+      {form.message ? (
+        <Text role="alert" style={styles.message}>
+          {form.message}
+        </Text>
+      ) : null}
+      {error ? (
+        <Text role="alert" style={styles.error}>
+          {error}
+        </Text>
+      ) : null}
       <Pressable
         role="button"
-        accessibilityState={{ disabled }}
-        disabled={disabled}
-        onPress={() => void save()}
-        style={[styles.saveButton, disabled && styles.saveDisabled]}
+        accessibilityLabel={
+          form.mode === "signin" ? "Submit sign in" : "Submit registration"
+        }
+        onPress={() => {
+          setError("");
+          void form
+            .submit()
+            .catch(() =>
+              setError("Check the highlighted fields and try again."),
+            );
+        }}
+        style={styles.button}
       >
-        <Text style={styles.saveText}>
-          {pending
-            ? "Saving…"
-            : store.draft.id
-              ? "Save changes"
-              : "Create task"}
+        <Text style={styles.buttonText}>
+          {form.mode === "signin" ? "Sign in" : "Register"}
         </Text>
       </Pressable>
     </View>

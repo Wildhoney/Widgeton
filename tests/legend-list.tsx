@@ -8,6 +8,10 @@ import type { Widgets as Widget } from "../src/types";
 
 type ObservedList = { props: LegendListProps<Widget>; ref: Ref<LegendListRef> };
 const mockLists = new Map<readonly Widget[], ObservedList>();
+let mockInitialLayout = false;
+export function provideInitialListLayout() {
+  mockInitialLayout = true;
+}
 
 // Keep the real list implementation; observe the native boundary for controller tests.
 jest.mock("@legendapp/list/react-native", () => {
@@ -21,7 +25,16 @@ jest.mock("@legendapp/list/react-native", () => {
       function ObservedLegendList(props, ref) {
         if (props.data) mockLists.set(props.data, { props, ref });
         const RealList = actual.LegendList<Widget>;
-        return React.createElement(RealList, { ...props, ref });
+        return React.createElement(RealList, {
+          ...(mockInitialLayout
+            ? {
+                showImmediately: true,
+                estimatedListSize: { width: 390, height: 1600 },
+              }
+            : {}),
+          ...props,
+          ref,
+        });
       },
     ),
   };

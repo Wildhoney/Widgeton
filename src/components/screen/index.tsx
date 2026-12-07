@@ -1,7 +1,11 @@
-import { useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { View, StyleSheet, useWindowDimensions } from "react-native";
-import type { ScreenProps, Widgets } from "../../types";
-import { ScrollSettings } from "../../utils";
+import type { ContentMetrics, ScreenProps, Widgets } from "../../types";
+import {
+  contentSpacing,
+  naturalContentHeight,
+  ScrollSettings,
+} from "../../utils";
 import { renderKeyboardScroller } from "../scroller/utils";
 import { InsetEdge } from "../inset-edge";
 import { WidgetList } from "../widget-list";
@@ -18,10 +22,43 @@ export function Screen<T extends Widgets>({
   ListHeaderComponent,
   ListFooterComponent,
   onContentSizeChange,
+  alignItemsAtEnd,
+  onMetricsChange,
+  onReady,
   ...props
 }: ScreenProps<T>) {
   const window = useWindowDimensions();
   const [bottomGap, setBottomGap] = useState(0);
+  const metrics = useRef<ContentMetrics>({ header: 0, footer: 0, native: 0 });
+  const { padding, gap, minimum } = contentSpacing(props);
+  const reportHeight = useCallback(() => {
+    onContentHeight(
+      alignItemsAtEnd && !props.horizontal
+        ? naturalContentHeight(listRef.current?.getState(), metrics.current, {
+            padding,
+            gap,
+            minimum,
+          })
+        : metrics.current.native,
+    );
+  }, [
+    alignItemsAtEnd,
+    props.horizontal,
+    listRef,
+    onContentHeight,
+    padding,
+    gap,
+    minimum,
+  ]);
+  useLayoutEffect(() => {
+    const state = listRef.current?.getState();
+    const unsubscribe = state?.listen("totalSize", (items) => {
+      metrics.current.items = items;
+      reportHeight();
+    });
+    reportHeight();
+    return unsubscribe;
+  }, [listRef, reportHeight]);
   const settings = useMemo(
     () => ({
       bottomOffset: keyboardOffset,
@@ -48,12 +85,24 @@ export function Screen<T extends Widgets>({
         >
           <WidgetList
             {...props}
+            alignItemsAtEnd={alignItemsAtEnd}
             listRef={listRef}
             contentInsetAdjustmentBehavior="never"
             automaticallyAdjustContentInsets={false}
             onContentSizeChange={(width, height) => {
-              onContentHeight(height);
+              metrics.current.native = height;
+              reportHeight();
               onContentSizeChange?.(width, height);
+            }}
+            onMetricsChange={(measured) => {
+              metrics.current.header = measured.headerSize;
+              metrics.current.footer = measured.footerSize;
+              reportHeight();
+              onMetricsChange?.(measured);
+            }}
+            onReady={() => {
+              reportHeight();
+              onReady?.();
             }}
             ListHeaderComponent={
               <InsetEdge

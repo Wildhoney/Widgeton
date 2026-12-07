@@ -7,37 +7,42 @@
 
 > Typed widgets in one React Native list, with keyboard handling, native dialogs, and automatic setup.
 
-The example uses your app’s `useFeed` hook to fetch pages, append items, and track loading state.
+The example uses your app’s `useComments` hook to fetch comment widgets, append pages, and track loading state.
 
 ```tsx
-import { useRef } from "react";
+import type { ReactElement } from "react";
 import { ActivityIndicator, Text } from "react-native";
-import { Layout, Mode, type Handlers, type Widgets as Widget } from "widgeton";
-import { useFeed } from "./utils";
+import { Layout, Mode, useHandler, type Widgets as Item } from "widgeton";
+import { useComments } from "./utils";
 
-type TextWidget = Widget<"text", { text: string }>;
-type LoadingWidget = Widget<"loading", { active: boolean }>;
-type Widgets = TextWidget | LoadingWidget;
+enum Widget {
+  Comment = "comment",
+  Loading = "loading",
+}
 
-function render(item: Widgets) {
+type CommentWidget = Item<Widget.Comment, { body: string }>;
+type LoadingWidget = Item<Widget.Loading, { active: boolean }>;
+type Widgets = CommentWidget | LoadingWidget;
+
+function render(item: Widgets): ReactElement | null {
   switch (item.type) {
-    case "text":
-      return <Text>{item.props.text}</Text>;
-    case "loading":
+    case Widget.Comment:
+      return <Text>{item.props.body}</Text>;
+    case Widget.Loading:
       return item.props.active ? <ActivityIndicator /> : null;
   }
 }
 
-function Screen() {
-  const handler = useRef<Handlers<Widgets>>(null);
-  const { items, loading, hasMore, loadNextPage } = useFeed();
+function Screen(): ReactElement {
+  const handler = useHandler<Widgets>();
+  const comments = useComments();
 
   const widgets = [
-    ...items,
+    ...comments.items,
     {
       id: "more",
-      type: "loading",
-      props: { active: loading },
+      type: Widget.Loading,
+      props: { active: comments.loading },
     },
   ] satisfies Widgets[];
 
@@ -48,7 +53,7 @@ function Screen() {
       render={render}
       mode={Mode.Scroll}
       threshold={0.5}
-      onThreshold={hasMore ? loadNextPage : undefined}
+      onThreshold={comments.hasMore ? comments.loadNextPage : undefined}
     />
   );
 }
@@ -60,4 +65,4 @@ Widgets can also define `onThreshold`; a list-level callback takes priority. `di
 
 Return your own components from `render`; they can use hooks. `useLayout<Widgets>()` exposes the same controls as `handler.current`, including `scroll`, `focus`, and `dialog.open` / `dialog.close`.
 
-Requires React 19 and the [native dependencies](./package.json). Providers are automatic. See the [complete native example](./example/README.md) for app state, pagination, and CRUD.
+Requires React 19 and the [native dependencies](./package.json). Providers are automatic. Try the [native forms example](./example/README.md) for keyboard handling, validation, safe-area modes, and drawers.

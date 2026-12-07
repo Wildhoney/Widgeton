@@ -1,11 +1,52 @@
-import { Mode } from "../src/types";
+import { Mode, type ListState } from "../src/types";
 import {
+  contentSpacing,
+  naturalContentHeight,
   keyboardOverlap,
   safeGeometry,
   scrollAlignment,
   shouldResize,
   inspectWidgets,
 } from "../src/utils";
+
+test("bottom alignment excludes flexible space but preserves user padding and safe edges", () => {
+  const spacing = contentSpacing({
+    style: [{ padding: 12 }, { paddingTop: 20 }],
+    contentContainerStyle: { paddingVertical: 8, rowGap: 10 },
+  });
+  expect(spacing).toEqual({ padding: 48, gap: 10, minimum: 0 });
+  const state = {
+    data: [1, 2],
+    positionAtIndex: (index: number) => index * 180,
+    sizeAtIndex: () => 180,
+  } satisfies ListState;
+  const metrics = { items: 360, header: 47, footer: 34, native: 844 };
+  expect(naturalContentHeight(state, metrics, spacing)).toBe(479);
+  // The keyboard changes native height, not the form's intrinsic height.
+  expect(
+    naturalContentHeight(state, { ...metrics, native: 509 }, spacing),
+  ).toBe(479);
+  expect(shouldResize(479, 844, 335)).toBe(true);
+  expect(shouldResize(600, 844, 335)).toBe(false);
+});
+
+test("intrinsic height uses public measurements and retains minimum content height", () => {
+  const state = {
+    data: [1, 2],
+    positionAtIndex: (index: number) => 50 + index * 100,
+    sizeAtIndex: () => 100,
+  } satisfies ListState;
+  const metrics = { header: 47, footer: 34, native: 844 };
+  const spacing = { padding: 20, gap: 0, minimum: 0 };
+  expect(naturalContentHeight(state, metrics, spacing)).toBe(301);
+  expect(
+    naturalContentHeight(state, metrics, { ...spacing, minimum: 600 }),
+  ).toBe(600);
+  expect(naturalContentHeight(undefined, metrics, spacing)).toBe(844);
+  expect(naturalContentHeight({ ...state, data: [] }, metrics, spacing)).toBe(
+    101,
+  );
+});
 
 test.each([
   [Mode.None, 0, 0, 0],

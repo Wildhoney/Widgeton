@@ -1,15 +1,9 @@
-# Native examples
+# Forms example
 
-Run `pnpm demo:ios` or `pnpm demo:android` from the repository root to build a development client. Use `pnpm demo` for later Metro sessions. Native modules require a development build.
+Run `pnpm demo:ios` or `pnpm demo:android` from the repository root to build the native client, then use `pnpm demo` for Metro.
 
-The opening page links to three working demos. Each native route mounts one `Layout<Widgets>` and uses the shared module-level `render` function. All headings, fields, and buttons are widgets in its list.
+One page switches between a short **Sign in** form and a long **Register** form. Sign in uses LegendList’s `alignItemsAtEnd` to keep its button at the bottom; the viewport contracts with the keyboard when the content fits. Register scrolls normally and its button stays after the fields.
 
-- **Onboarding:** profile fields (name, email, phone, multiline bio), first-error focus, preferences, review, and completion. Values survive Back and Edit. Interests open a paginated native dialog; `dialog.update(widgets)` appends pages without reopening it. “Start again” clears the demo profile. Nothing is sent to a server.
-- **Task book:** create, read, edit, complete, filter, and delete tasks. Local pages load on scroll; tasks persist using AsyncStorage. Try saving an empty editor to focus its required title.
-- **Playground:** switch between `Mode.None`, `Mode.Scroll`, and `Mode.Offset`; compare measured content and viewport heights with the keyboard open. Use long content and jump to the controls to align the “Scroll target” widget at the top, center, bottom, or 100px offset; try focus and reveal too.
+**Terms & conditions** opens a native drawer through `useLayout().dialog.open(...)`, with its own LegendList of header, sections, and a Done button. Every visible element belongs to a widget list. This is a UI demo with local validation and no authentication service.
 
-Editors and delete confirmations open through `handler.current.dialog.open(items, options)` or `useLayout<Widgets>().dialog.open(...)` and inherit the same renderer. Their headings and actions are list items. Tasks persist locally using AsyncStorage.
-
-Pastel colors mark widget boundaries. The task list and profile use `Mode.Scroll`; task details and preferences use `Mode.Offset`. `Mode.None` in the playground deliberately disables all safe-area protection.
-
-The root TypeScript 7 configuration checks the library and example. Babel and Metro configuration also live at the repository root.
+**Settings** switches the safe-area mode between None, Scroll, and Offset on the same page.

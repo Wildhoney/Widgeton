@@ -133,6 +133,17 @@ export type SafeGeometry = {
   bottom: number;
   scroll: number;
 };
+export type ContentMetrics = {
+  items?: number;
+  header: number;
+  footer: number;
+  native: number;
+};
+export type ContentSpacing = { padding: number; gap: number; minimum: number };
+export type ListState = Pick<
+  ReturnType<LegendListRef["getState"]>,
+  "data" | "positionAtIndex" | "sizeAtIndex"
+>;
 export type DialogState<T extends Widgets = Widgets> = {
   version: number;
   widgets: readonly T[];

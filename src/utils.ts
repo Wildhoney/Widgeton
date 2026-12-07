@@ -1,5 +1,6 @@
-import { createContext, useContext, useLayoutEffect } from "react";
+import { createContext, useContext, useLayoutEffect, useRef } from "react";
 import { useRoute, type RouteProp } from "@react-navigation/native";
+import { StyleSheet } from "react-native";
 import { Mode } from "./types";
 import type {
   DialogActions,
@@ -16,6 +17,10 @@ import type {
   TargetRef,
   WidgetId,
   MeasuredTarget,
+  ContentMetrics,
+  ContentSpacing,
+  ListState,
+  WidgetListProps,
 } from "./types";
 
 export const RendererContext = createContext<unknown>(null);
@@ -28,6 +33,57 @@ export const ScrollSettings = createContext<ScrollSettingsValue>({
   extraKeyboardSpace: 0,
   scrollRef: undefined,
 });
+export function useHandler<T extends Widgets = Widgets>() {
+  return useRef<Handlers<T>>(null);
+}
+export function contentSpacing(
+  props: Pick<
+    WidgetListProps,
+    "style" | "contentContainerStyle" | "columnWrapperStyle"
+  >,
+): ContentSpacing {
+  const outer = StyleSheet.flatten(props.style) ?? {};
+  const inner = StyleSheet.flatten(props.contentContainerStyle) ?? {};
+  const columns = StyleSheet.flatten(props.columnWrapperStyle) ?? {};
+  const number = (value: unknown) => (typeof value === "number" ? value : 0);
+  const padding = [outer, inner].reduce(
+    (total, style) =>
+      total +
+      number(style.paddingTop ?? style.paddingVertical ?? style.padding) +
+      number(style.paddingBottom ?? style.paddingVertical ?? style.padding),
+    0,
+  );
+  return {
+    padding,
+    gap: number(columns.rowGap ?? columns.gap ?? inner.rowGap ?? inner.gap),
+    minimum: number(inner.minHeight),
+  };
+}
+export function naturalContentHeight(
+  state: ListState | undefined,
+  metrics: ContentMetrics,
+  spacing: ContentSpacing,
+) {
+  const last = (state?.data.length ?? 0) - 1;
+  const measuredLast = last >= 0 ? state?.sizeAtIndex(last) : 0;
+  const items =
+    metrics.items ??
+    (state && last < 0
+      ? 0
+      : state && measuredLast !== undefined
+        ? state.positionAtIndex(last) - state.positionAtIndex(0) + measuredLast
+        : undefined);
+  if (items === undefined || !Number.isFinite(items)) return metrics.native;
+  return Math.max(
+    spacing.minimum,
+    metrics.header +
+      metrics.footer +
+      spacing.padding +
+      items -
+      (last >= 0 ? spacing.gap : 0),
+    0,
+  );
+}
 export function useLayout<T extends Widgets = Widgets>() {
   const layout = useContext(LayoutContext) as Handlers<T> | null;
   if (!layout) throw new Error("useLayout must be used inside Layout widgets.");
