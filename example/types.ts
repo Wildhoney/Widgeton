@@ -2,14 +2,14 @@ import type { ComponentRef } from "react";
 import type { TextInput } from "react-native";
 import { Mode, type Widgets as Item } from "widgeton";
 export enum Widget {
-  Header = "header",
-  Field = "field",
-  TermsLink = "terms-link",
-  Actions = "actions",
-  TermsHeader = "terms-header",
-  TermsSection = "terms-section",
-  TermsClose = "terms-close",
-  Setting = "setting",
+  Header,
+  Field,
+  TermsLink,
+  Actions,
+  TermsHeader,
+  TermsSection,
+  TermsClose,
+  Setting,
 }
 export type FormMode = "signin" | "register";
 export type Field =

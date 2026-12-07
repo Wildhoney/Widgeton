@@ -16,8 +16,8 @@ import { Layout, Mode, useHandler, type Widgets as Item } from "widgeton";
 import { useComments } from "./utils";
 
 enum Widget {
-  Comment = "comment",
-  Loading = "loading",
+  Comment,
+  Loading,
 }
 
 type CommentWidget = Item<Widget.Comment, { body: string }>;
