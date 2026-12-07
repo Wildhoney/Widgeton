@@ -38,7 +38,6 @@ function Screen() {
       id: "more",
       type: "loading",
       props: { active: loading },
-      onThreshold: hasMore ? loadNextPage : undefined,
     },
   ] satisfies Widgets[];
 
@@ -49,12 +48,15 @@ function Screen() {
       render={render}
       mode={Mode.Scroll}
       threshold={0.5}
+      onThreshold={hasMore ? loadNextPage : undefined}
     />
   );
 }
 ```
 
-The last widget with `onThreshold` receives `{ signal, distanceFromEnd }`. Forward the signal to your request; concurrent calls are deduplicated. `threshold: 0.5` triggers within half a viewport of the end. Remove the callback to stop loading and cancel pending work.
+`onThreshold` receives `{ signal, distanceFromEnd }`. Forward the signal to your request; concurrent calls are deduplicated. `threshold: 0.5` triggers within half a viewport of the end. Remove the callback to stop loading and cancel pending work.
+
+Widgets can also define `onThreshold`; a list-level callback takes priority. `dialog.open(widgets, { style, threshold, onThreshold })` uses the same settings, and `dialog.update(widgets)` replaces its list without reopening it.
 
 Return your own components from `render`; they can use hooks. `useLayout<Widgets>()` exposes the same controls as `handler.current`, including `scroll`, `focus`, and `dialog.open` / `dialog.close`.
 

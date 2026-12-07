@@ -6,6 +6,7 @@ import {
   useLayout,
   type Handlers,
   type LayoutProps,
+  type DialogOptions,
   type Widgets,
 } from "../src";
 type Items =
@@ -72,3 +73,19 @@ export const queryCallback: Widgets = {
   props: {},
   onThreshold: async () => ({ items: [] }),
 };
+
+export const dialogOptions: DialogOptions<Items> = {
+  style: { paddingHorizontal: 12 },
+  threshold: 0.25,
+  onThreshold: async ({ signal, distanceFromEnd }) => ({
+    signal,
+    distanceFromEnd,
+  }),
+};
+export function updateTypedDialog() {
+  void handler.current?.dialog.update(widgets);
+  void handler.current?.dialog.update([
+    // @ts-expect-error Updates keep the owning renderer's widget union.
+    { id: "wrong", type: "other", props: {} },
+  ]);
+}

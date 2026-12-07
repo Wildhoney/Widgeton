@@ -19,6 +19,9 @@ export function Sheet<T extends Widgets>({
     render: dialogRenderer,
     scrollableOptions,
     style,
+    threshold,
+    onThreshold,
+    onLoadError,
     ...sheetProps
   } = options;
   const mode = listProps?.mode ?? Mode.Scroll;
@@ -28,7 +31,10 @@ export function Sheet<T extends Widgets>({
       {...sheetProps}
       name={name}
       ref={sheetRef}
-      style={[styles.fill, style]}
+      style={styles.fill}
+      backgroundColor={
+        sheetProps.backgroundColor ?? StyleSheet.flatten(style)?.backgroundColor
+      }
       scrollableRef={list}
       insetAdjustment={mode === Mode.None ? "never" : "automatic"}
       scrollableOptions={{
@@ -41,6 +47,10 @@ export function Sheet<T extends Widgets>({
       <Surface
         {...listProps}
         widgets={widgets}
+        style={style}
+        threshold={threshold}
+        onThreshold={onThreshold}
+        onLoadError={onLoadError}
         render={dialogRenderer ?? render}
         native
         listRef={list}

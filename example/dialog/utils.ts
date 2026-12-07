@@ -10,7 +10,7 @@ export function openEditor(layout: Handlers<Widgets>, title: string) {
   ] as const satisfies readonly Widgets[];
   return layout.dialog.open(widgets, {
     detents: [0.65, 1],
-    backgroundColor: colors.paper,
+    style: { backgroundColor: colors.paper },
     listProps: { estimatedItemSize: 160, keyboardShouldPersistTaps: "handled" },
   });
 }
@@ -27,7 +27,7 @@ export function openDelete(layout: Handlers<Widgets>) {
     ] as const satisfies readonly Widgets[],
     {
       detents: [0.45, 0.8],
-      backgroundColor: "#F4E5E8",
+      style: { backgroundColor: "#F4E5E8" },
       listProps: { estimatedItemSize: 110 },
     },
   );

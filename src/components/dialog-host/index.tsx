@@ -26,6 +26,7 @@ export function DialogHost<T extends Widgets>(props: LayoutProps<T>) {
   });
   const pending = useRef<PendingDialog | null>(null);
   const mounted = useRef(true);
+  const updates = useRef<PendingDialog[]>([]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -34,9 +35,16 @@ export function DialogHost<T extends Widgets>(props: LayoutProps<T>) {
         new Error("Layout unmounted before the dialog opened."),
       );
       pending.current = null;
+      updates.current.forEach((update) =>
+        update.reject(new Error("Layout unmounted before the dialog updated.")),
+      );
+      updates.current = [];
     };
   }, []);
   useLayoutEffect(() => {
+    const committed = updates.current;
+    updates.current = [];
+    committed.forEach((update) => update.resolve());
     const request = pending.current;
     if (!request) return;
     pending.current = null;
@@ -54,8 +62,22 @@ export function DialogHost<T extends Widgets>(props: LayoutProps<T>) {
             return Promise.reject(new Error("Layout is no longer mounted."));
           return new Promise<void>((resolve, reject) => {
             pending.current?.reject(new Error("Dialog request superseded."));
+            updates.current.forEach((update) =>
+              update.reject(
+                new Error("Dialog update superseded by a new dialog."),
+              ),
+            );
+            updates.current = [];
             pending.current = { resolve, reject };
             setState({ widgets, options });
+          });
+        },
+        update(widgets) {
+          if (!mounted.current)
+            return Promise.reject(new Error("Layout is no longer mounted."));
+          return new Promise<void>((resolve, reject) => {
+            updates.current.push({ resolve, reject });
+            setState((current) => ({ ...current, widgets }));
           });
         },
         close: () => sheet.current?.dismiss() ?? Promise.resolve(),

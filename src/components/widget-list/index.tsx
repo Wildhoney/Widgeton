@@ -15,21 +15,11 @@ export function WidgetList<T extends Widgets>({
   onLoadError,
   getItemType = widgetType,
   threshold = 0.5,
+  onThreshold,
   ...props
 }: InternalListProps<T>) {
-  const { loaders, lastLoader } = useMemo(
-    () => inspectWidgets(widgets),
-    [widgets],
-  );
+  const { lastLoader } = useMemo(() => inspectWidgets(widgets), [widgets]);
   const requests = useRef(new Map<string, AbortController>());
-  useEffect(() => {
-    requests.current.forEach((request, key) => {
-      if (!loaders.has(key)) {
-        request.abort();
-        requests.current.delete(key);
-      }
-    });
-  }, [loaders]);
   useEffect(
     () => () => {
       requests.current.forEach((request) => request.abort());
@@ -37,18 +27,24 @@ export function WidgetList<T extends Widgets>({
     },
     [],
   );
-  const load = lastLoader?.onThreshold;
-  const id = lastLoader?.id;
-  const key = lastLoader ? widgetKey(lastLoader) : undefined;
+  const load = onThreshold ?? lastLoader?.onThreshold;
+  const id = onThreshold ? undefined : lastLoader?.id;
+  const key = onThreshold
+    ? "layout"
+    : lastLoader
+      ? widgetKey(lastLoader)
+      : undefined;
+  useEffect(() => {
+    requests.current.forEach((request, requestKey) => {
+      if (requestKey !== key) {
+        request.abort();
+        requests.current.delete(requestKey);
+      }
+    });
+  }, [key]);
   const onEndReached = useCallback(
     (info: EndDistance) => {
-      if (
-        !load ||
-        key === undefined ||
-        id === undefined ||
-        requests.current.has(key)
-      )
-        return;
+      if (!load || key === undefined || requests.current.has(key)) return;
       const request = new AbortController();
       requests.current.set(key, request);
       void Promise.resolve()

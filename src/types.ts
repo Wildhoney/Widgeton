@@ -32,12 +32,18 @@ export type NativeTarget = Pick<ViewInstance, "measureInWindow"> & {
 };
 export type TargetRef = RefObject<NativeTarget | null>;
 export type ThresholdInfo = { distanceFromEnd: number; signal: AbortSignal };
+export type ThresholdHandler = (info: ThresholdInfo) => void | Promise<unknown>;
+export type ThresholdSettings = {
+  threshold?: number;
+  onThreshold?: ThresholdHandler;
+  onLoadError?: (error: unknown, id?: WidgetId) => void;
+};
 export type Widgets<Type = unknown, Props = unknown> = {
   id: WidgetId;
   type: Type;
   props: Props;
   target?: TargetRef;
-  onThreshold?: (info: ThresholdInfo) => void | Promise<unknown>;
+  onThreshold?: ThresholdHandler;
 };
 export type WidgetRenderer<T extends Widgets = Widgets> = (
   widget: T,
@@ -53,12 +59,11 @@ export type WidgetListProps<T extends Widgets = Widgets> = Omit<
   | "onStickyHeaderChange"
   | "onEndReached"
   | "onEndReachedThreshold"
-> & {
-  widgets: readonly T[];
-  render: WidgetRenderer<T>;
-  threshold?: number;
-  onLoadError?: (error: unknown, id: WidgetId) => void;
-};
+> &
+  ThresholdSettings & {
+    widgets: readonly T[];
+    render: WidgetRenderer<T>;
+  };
 export type LayoutProps<T extends Widgets = Widgets> = Omit<
   WidgetListProps<T>,
   "renderScrollComponent"
@@ -78,12 +83,27 @@ export type DialogOptions<T extends Widgets = Widgets> = Omit<
   | "footerStyle"
   | "footerOptions"
   | "name"
-> & {
-  render?: WidgetRenderer<T>;
-  listProps?: Omit<LayoutProps<T>, "widgets" | "render" | "handler">;
-};
+  | "style"
+> &
+  Pick<
+    WidgetListProps<T>,
+    "style" | "threshold" | "onThreshold" | "onLoadError"
+  > & {
+    render?: WidgetRenderer<T>;
+    listProps?: Omit<
+      LayoutProps<T>,
+      | "widgets"
+      | "render"
+      | "handler"
+      | "style"
+      | "threshold"
+      | "onThreshold"
+      | "onLoadError"
+    >;
+  };
 export type DialogHandle<T extends Widgets = Widgets> = {
   open: (widgets: readonly T[], options?: DialogOptions<T>) => Promise<void>;
+  update: (widgets: readonly T[]) => Promise<void>;
   close: () => Promise<void>;
   resize: (index: number) => Promise<void>;
 };
