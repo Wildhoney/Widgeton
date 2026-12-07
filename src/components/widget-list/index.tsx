@@ -1,6 +1,6 @@
 import { LegendList } from "@legendapp/list/react-native";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import type { InternalListProps, EndDistance, Widgets } from "../../types";
+import type { InternalListProps, EndDistance, Node } from "../../types";
 import {
   inspectWidgets,
   widgetKey,
@@ -8,7 +8,7 @@ import {
   RendererContext,
 } from "../../utils";
 import { renderWidgetItem } from "./utils";
-export function WidgetList<T extends Widgets>({
+export function WidgetList<T extends Node>({
   widgets,
   render,
   listRef,

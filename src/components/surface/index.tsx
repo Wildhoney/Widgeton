@@ -22,7 +22,7 @@ import type {
   TargetRegistry,
   ViewInstance,
   MeasuredTarget,
-  Widgets,
+  Node,
 } from "../../types";
 import {
   LayoutContext,
@@ -38,7 +38,7 @@ import {
 import { Screen } from "../screen";
 import { Viewport } from "../viewport";
 
-export function Surface<T extends Widgets>({
+export function Surface<T extends Node>({
   native = false,
   listRef,
   handler,

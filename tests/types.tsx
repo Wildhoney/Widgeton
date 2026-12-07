@@ -8,10 +8,10 @@ import {
   type Handlers,
   type LayoutProps,
   type DialogOptions,
-  type Widgets,
+  type Node,
 } from "../src";
 type Items =
-  Widgets<"header", { title: string }> | Widgets<"task", { done: boolean }>;
+  Node<"header", { title: string }> | Node<"task", { done: boolean }>;
 const widgets: Items[] = [
   { id: "heading", type: "header", props: { title: "Tasks" } },
 ];
@@ -42,15 +42,15 @@ export function TypedHook() {
 }
 // @ts-expect-error Missing matching props for the discriminant.
 export const invalid: Items = { id: 1, type: "task", props: { title: "No" } };
-export const callback: Widgets = {
+export const callback: Node = {
   id: 2,
   type: "header",
   props: {},
-  // @ts-expect-error Widgets do not contain rendering callbacks.
+  // @ts-expect-error Node do not contain rendering callbacks.
   render: () => null,
 };
 // @ts-expect-error Stickiness is not part of the widget data model.
-export const stuck: Widgets = { id: 3, type: "header", props: {}, stuck: true };
+export const stuck: Node = { id: 3, type: "header", props: {}, stuck: true };
 export const props: LayoutProps<Items> = {
   handler,
   widgets,
@@ -69,7 +69,7 @@ export const oldSafe: LayoutProps<Items> = {
   safe: Mode.Scroll,
 };
 
-export const queryCallback: Widgets = {
+export const queryCallback: Node = {
   id: "query",
   type: "text",
   props: {},

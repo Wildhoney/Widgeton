@@ -4,10 +4,10 @@ import type {
 } from "@legendapp/list/react-native";
 import type { Ref } from "react";
 
-import type { Widgets as Widget } from "../src/types";
+import type { Node } from "../src/types";
 
-type ObservedList = { props: LegendListProps<Widget>; ref: Ref<LegendListRef> };
-const mockLists = new Map<readonly Widget[], ObservedList>();
+type ObservedList = { props: LegendListProps<Node>; ref: Ref<LegendListRef> };
+const mockLists = new Map<readonly Node[], ObservedList>();
 let mockInitialLayout = false;
 export function provideInitialListLayout() {
   mockInitialLayout = true;
@@ -21,10 +21,10 @@ jest.mock("@legendapp/list/react-native", () => {
   >("@legendapp/list/react-native");
   return {
     ...actual,
-    LegendList: React.forwardRef<LegendListRef, LegendListProps<Widget>>(
+    LegendList: React.forwardRef<LegendListRef, LegendListProps<Node>>(
       function ObservedLegendList(props, ref) {
         if (props.data) mockLists.set(props.data, { props, ref });
-        const RealList = actual.LegendList<Widget>;
+        const RealList = actual.LegendList<Node>;
         return React.createElement(RealList, {
           ...(mockInitialLayout
             ? {
@@ -40,13 +40,13 @@ jest.mock("@legendapp/list/react-native", () => {
   };
 });
 
-export function observedList(widgets: readonly Widget[]) {
+export function observedList(widgets: readonly Node[]) {
   const list = mockLists.get(widgets);
   if (!list) throw new Error("The widget list has not rendered.");
   return list;
 }
 
-export function observedListRef(widgets: readonly Widget[]) {
+export function observedListRef(widgets: readonly Node[]) {
   const ref = observedList(widgets).ref;
   if (!ref || typeof ref === "function" || !ref.current)
     throw new Error("The list ref is not attached.");

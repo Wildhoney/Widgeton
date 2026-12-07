@@ -8,7 +8,7 @@ import {
 } from "react";
 import { View, StyleSheet, useWindowDimensions } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
-import type { ContentMetrics, ScreenProps, Widgets } from "../../types";
+import type { ContentMetrics, ScreenProps, Node } from "../../types";
 import {
   contentSpacing,
   naturalContentHeight,
@@ -19,7 +19,7 @@ import { renderKeyboardScroller } from "../scroller/utils";
 import { InsetEdge } from "../inset-edge";
 import { WidgetList } from "../widget-list";
 
-export function Screen<T extends Widgets>({
+export function Screen<T extends Node>({
   native,
   geometry,
   offset,

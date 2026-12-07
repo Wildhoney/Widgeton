@@ -2,9 +2,9 @@ import { observedList } from "./legend-list";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { useState } from "react";
 import { Pressable, Text } from "react-native";
-import { Layout, type Widgets } from "../src";
+import { Layout, type Node } from "../src";
 
-type Item = Widgets<"label", { label: string }>;
+type Item = Node<"label", { label: string }>;
 const listProps = {
   showImmediately: true,
   estimatedItemSize: 100,

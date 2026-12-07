@@ -10,7 +10,7 @@ import type {
   SafeGeometry,
   ScrollPosition,
   ScrollSettingsValue,
-  Widgets,
+  Node,
   WidgetInventory,
   WidgetRenderer,
   TargetRegistry,
@@ -35,7 +35,7 @@ export const ScrollSettings = createContext<ScrollSettingsValue>({
   extraKeyboardSpace: 0,
   scrollRef: undefined,
 });
-export function useHandler<T extends Widgets = Widgets>() {
+export function useHandler<T extends Node = Node>() {
   return useRef<Handlers<T>>(null);
 }
 export function contentSpacing(
@@ -86,7 +86,7 @@ export function naturalContentHeight(
     0,
   );
 }
-export function useLayout<T extends Widgets = Widgets>() {
+export function useLayout<T extends Node = Node>() {
   const layout = useContext(LayoutContext) as Handlers<T> | null;
   if (!layout) throw new Error("useLayout must be used inside Layout widgets.");
   return layout;
@@ -94,24 +94,24 @@ export function useLayout<T extends Widgets = Widgets>() {
 export function useLayoutRoute() {
   return useRoute<RouteProp<Record<string, RouteParams | undefined>>>();
 }
-export function useWidgetRenderer<T extends Widgets>() {
+export function useWidgetRenderer<T extends Node>() {
   const render = useContext(RendererContext);
   if (typeof render !== "function")
     throw new Error("Widget rows need a Layout renderer.");
   return render as WidgetRenderer<T>;
 }
-export function useDialogs<T extends Widgets>() {
+export function useDialogs<T extends Node>() {
   const dialogs = useContext(DialogContext) as DialogActions<T> | null;
   if (!dialogs) throw new Error("Layout is missing its dialog host.");
   return dialogs;
 }
-export function widgetKey(widget: Widgets) {
+export function widgetKey(widget: Node) {
   return `${typeof widget.id}:${String(widget.id)}`;
 }
-export function widgetType(widget: Widgets) {
+export function widgetType(widget: Node) {
   return String(widget.type);
 }
-export function inspectWidgets<T extends Widgets>(
+export function inspectWidgets<T extends Node>(
   widgets: readonly T[],
 ): WidgetInventory<T> {
   const keys = new Set<string>();

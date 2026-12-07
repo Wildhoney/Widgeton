@@ -12,7 +12,7 @@ The example uses your app’s `useComments` hook to fetch comment widgets, appen
 ```tsx
 import type { ReactElement } from "react";
 import { ActivityIndicator, Text } from "react-native";
-import { Layout, Mode, useHandler, type Widgets as Item } from "widgeton";
+import { Layout, Mode, useHandler, type Node } from "widgeton";
 import { useComments } from "./utils";
 
 enum Widget {
@@ -20,8 +20,8 @@ enum Widget {
   Loading,
 }
 
-type CommentWidget = Item<Widget.Comment, { body: string }>;
-type LoadingWidget = Item<Widget.Loading, { active: boolean }>;
+type CommentWidget = Node<Widget.Comment, { body: string }>;
+type LoadingWidget = Node<Widget.Loading, { active: boolean }>;
 type Widgets = CommentWidget | LoadingWidget;
 
 function render(item: Widgets): ReactElement | null {

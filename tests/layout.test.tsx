@@ -4,10 +4,10 @@ import { createRef } from "react";
 import { Text } from "react-native";
 import { TrueSheet } from "@lodev09/react-native-true-sheet/mock";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { Layout, Mode, useLayout, type Handlers, type Widgets } from "../src";
+import { Layout, Mode, useLayout, type Handlers, type Node } from "../src";
 import * as viewport from "../src/components/viewport";
 
-type TextWidget = Widgets<"text", { text: string }>;
+type TextWidget = Node<"text", { text: string }>;
 const renderText = (item: TextWidget) => <Text>{item.props.text}</Text>;
 const listProps = {
   estimatedListSize: { width: 400, height: 600 },

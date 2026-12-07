@@ -2,10 +2,10 @@ import { TrueSheet } from "@lodev09/react-native-true-sheet";
 import type { LegendListRef } from "@legendapp/list/react-native";
 import { useRef } from "react";
 import { StyleSheet } from "react-native";
-import type { SheetProps, Widgets } from "../../types";
+import type { SheetProps, Node } from "../../types";
 import { Mode } from "../../types";
 import { Surface } from "../surface";
-export function Sheet<T extends Widgets>({
+export function Sheet<T extends Node>({
   version,
   widgets,
   render,

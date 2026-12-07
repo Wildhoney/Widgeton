@@ -9,7 +9,7 @@ export { Mode } from "./types";
 export type {
   LayoutProps,
   Handlers,
-  Widgets,
+  Node,
   WidgetRenderer,
   WidgetId,
   ScrollPosition,

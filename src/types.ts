@@ -38,17 +38,15 @@ export type ThresholdSettings = {
   onThreshold?: ThresholdHandler;
   onLoadError?: (error: unknown, id?: WidgetId) => void;
 };
-export type Widgets<Type = unknown, Props = unknown> = {
+export type Node<Type = unknown, Props = unknown> = {
   id: WidgetId;
   type: Type;
   props: Props;
   target?: TargetRef;
   onThreshold?: ThresholdHandler;
 };
-export type WidgetRenderer<T extends Widgets = Widgets> = (
-  widget: T,
-) => ReactNode;
-export type WidgetListProps<T extends Widgets = Widgets> = Omit<
+export type WidgetRenderer<T extends Node = Node> = (widget: T) => ReactNode;
+export type WidgetListProps<T extends Node = Node> = Omit<
   LegendListProps<T>,
   | "children"
   | "data"
@@ -64,7 +62,7 @@ export type WidgetListProps<T extends Widgets = Widgets> = Omit<
     widgets: readonly T[];
     render: WidgetRenderer<T>;
   };
-export type LayoutProps<T extends Widgets = Widgets> = Omit<
+export type LayoutProps<T extends Node = Node> = Omit<
   WidgetListProps<T>,
   "renderScrollComponent"
 > & {
@@ -72,7 +70,7 @@ export type LayoutProps<T extends Widgets = Widgets> = Omit<
   mode?: Mode;
   offset?: number;
 };
-export type DialogOptions<T extends Widgets = Widgets> = Omit<
+export type DialogOptions<T extends Node = Node> = Omit<
   TrueSheetProps,
   | "children"
   | "scrollableRef"
@@ -102,17 +100,17 @@ export type DialogOptions<T extends Widgets = Widgets> = Omit<
       | "onLoadError"
     >;
   };
-export type DialogHandle<T extends Widgets = Widgets> = {
+export type DialogHandle<T extends Node = Node> = {
   open: (widgets: readonly T[], options?: DialogOptions<T>) => Promise<void>;
   update: (widgets: readonly T[]) => Promise<void>;
   close: () => Promise<void>;
   resize: (index: number) => Promise<void>;
 };
-export type DialogActions<T extends Widgets = Widgets> = {
+export type DialogActions<T extends Node = Node> = {
   dialog: DialogHandle<T>;
 };
 export type FocusOptions = { target?: TargetRef; position?: ScrollPosition };
-export type Handlers<T extends Widgets = Widgets> = Pick<
+export type Handlers<T extends Node = Node> = Pick<
   LegendListRef,
   | "scrollToIndex"
   | "scrollToOffset"
@@ -145,7 +143,7 @@ export type ListState = Pick<
   ReturnType<LegendListRef["getState"]>,
   "data" | "positionAtIndex" | "sizeAtIndex"
 >;
-export type DialogState<T extends Widgets = Widgets> = {
+export type DialogState<T extends Node = Node> = {
   version: number;
   widgets: readonly T[];
   options: DialogOptions<T>;
@@ -154,17 +152,17 @@ export type PendingDialog = {
   resolve: () => void;
   reject: (error: unknown) => void;
 };
-export type SheetProps<T extends Widgets = Widgets> = DialogState<T> & {
+export type SheetProps<T extends Node = Node> = DialogState<T> & {
   render: WidgetRenderer<T>;
   name: string;
   sheetRef: RefObject<TrueSheet | null>;
   onDismiss: NonNullable<TrueSheetProps["onDidDismiss"]>;
 };
-export type SurfaceProps<T extends Widgets = Widgets> = LayoutProps<T> & {
+export type SurfaceProps<T extends Node = Node> = LayoutProps<T> & {
   native?: boolean;
   listRef?: RefObject<LegendListRef | null>;
 };
-export type ScreenProps<T extends Widgets = Widgets> = WidgetListProps<T> & {
+export type ScreenProps<T extends Node = Node> = WidgetListProps<T> & {
   geometry: SafeGeometry;
   native: boolean;
   offset: number;
@@ -174,7 +172,7 @@ export type ScreenProps<T extends Widgets = Widgets> = WidgetListProps<T> & {
   onContentHeight: (height: number) => void;
   frameRef: RefObject<MeasuredTarget | null>;
 };
-export type InternalListProps<T extends Widgets> = WidgetListProps<T> & {
+export type InternalListProps<T extends Node> = WidgetListProps<T> & {
   listRef: RefObject<LegendListRef | null>;
 };
 export type ScrollSettingsValue = {
@@ -199,12 +197,12 @@ export type ViewportProps = PropsWithChildren<{
   contentHeight: number;
   style?: ScrollViewProps["style"];
 }>;
-export type WidgetItemProps<T extends Widgets = Widgets> = { widget: T };
-export type WidgetItemComponent = <T extends Widgets>(
+export type WidgetItemProps<T extends Node = Node> = { widget: T };
+export type WidgetItemComponent = <T extends Node>(
   props: WidgetItemProps<T>,
 ) => ReactElement;
-export type WidgetRenderInfo<T extends Widgets> = LegendListRenderItemProps<T>;
-export type WidgetInventory<T extends Widgets> = {
+export type WidgetRenderInfo<T extends Node> = LegendListRenderItemProps<T>;
+export type WidgetInventory<T extends Node> = {
   loaders: Map<string, T>;
   lastLoader: T | undefined;
 };

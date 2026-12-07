@@ -13,11 +13,11 @@ import type {
   DialogState,
   LayoutProps,
   PendingDialog,
-  Widgets,
+  Node,
 } from "../../types";
 import { Surface } from "../surface";
 import { Sheet } from "../sheet";
-export function DialogHost<T extends Widgets>(props: LayoutProps<T>) {
+export function DialogHost<T extends Node>(props: LayoutProps<T>) {
   const sheet = useRef<TrueSheet>(null);
   const name = useId();
   const [state, setState] = useState<DialogState<T>>({
