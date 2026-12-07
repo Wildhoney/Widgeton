@@ -17,6 +17,7 @@ import type {
 } from "react";
 import type { View, ScrollViewProps } from "react-native";
 import type { KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
+import type { SharedValue } from "react-native-reanimated";
 
 export enum Mode {
   None = 0,
@@ -180,6 +181,7 @@ export type ScrollSettingsValue = {
   bottomOffset: number;
   extraKeyboardSpace: number;
   scrollRef: RefObject<KeyboardAwareScrollViewRef | null> | undefined;
+  footerShift?: SharedValue<number>;
 };
 export type KeyboardScrollerProps = ScrollViewProps & {
   ref?: Ref<KeyboardAwareScrollViewRef>;
@@ -190,8 +192,7 @@ export type InsetEdgeProps = {
   inset: number;
   slot: WidgetListProps["ListHeaderComponent"];
   onHeight?: (height: number) => void;
-  keyboardSpace?: boolean;
-  bottomGap?: number;
+  footerShift?: SharedValue<number>;
 };
 export type ViewportProps = PropsWithChildren<{
   contentHeight: number;

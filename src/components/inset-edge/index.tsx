@@ -1,21 +1,16 @@
 import { isValidElement } from "react";
 import { View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import type { InsetEdgeProps } from "../../types";
 export function InsetEdge({
   edge,
   inset,
   slot: Slot,
   onHeight,
-  keyboardSpace = false,
-  bottomGap = 0,
+  footerShift,
 }: InsetEdgeProps) {
-  const keyboard = useReanimatedKeyboardAnimation();
   const keyboardStyle = useAnimatedStyle(() => ({
-    height: keyboardSpace
-      ? Math.max(0, Math.abs(keyboard.height.value) - bottomGap)
-      : 0,
+    transform: [{ translateY: footerShift?.value ?? 0 }],
   }));
   const content = isValidElement(Slot) ? Slot : Slot ? <Slot /> : null;
   const spacer = (
@@ -44,16 +39,11 @@ export function InsetEdge({
   ) : (
     children
   );
-  return (
-    <>
-      {edge === "bottom" && keyboardSpace && (
-        <Animated.View
-          pointerEvents="none"
-          testID="widgeton-keyboard-space"
-          style={keyboardStyle}
-        />
-      )}
+  return edge === "bottom" && footerShift ? (
+    <Animated.View testID="widgeton-keyboard-footer" style={keyboardStyle}>
       {measured}
-    </>
+    </Animated.View>
+  ) : (
+    measured
   );
 }

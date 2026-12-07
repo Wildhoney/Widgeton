@@ -28,6 +28,13 @@ jest.mock("react-native-reanimated", () => {
     useSharedValue: (value) => React.useRef({ value }).current,
     useAnimatedStyle: (factory) => factory(),
     useAnimatedReaction: jest.fn(),
+    useAnimatedRef: () => {
+      const ref = React.useRef(null);
+      return React.useCallback((value) => {
+        ref.current = value;
+      }, []);
+    },
+    useScrollViewOffset: jest.fn(() => React.useRef({ value: 0 }).current),
     runOnJS: (callback) => callback,
   };
 });
