@@ -26,7 +26,14 @@ async function mountForm() {
 
 test("the one-page example switches between short sign in and long registration without losing values", async () => {
   await mountForm();
-  expect(observedList(forms.signin).props.alignItemsAtEnd).toBe(true);
+  expect(observedList(forms.signin).props.alignItemsAtEnd).toBeUndefined();
+  expect(observedList(forms.signin).props.contentContainerStyle).toEqual({
+    flexGrow: 1,
+  });
+  expect(observedList(forms.signin).props.ListFooterComponentStyle).toEqual({
+    flexGrow: 1,
+    justifyContent: "flex-end",
+  });
   await fireEvent.changeText(
     screen.getByLabelText("Email address"),
     "alex@example.com",
@@ -41,7 +48,7 @@ test("the one-page example switches between short sign in and long registration 
   await fireEvent(screen.getByTestId("auth-form"), "layout", {
     nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 1600 } },
   });
-  expect(observedList(forms.register).props.alignItemsAtEnd).toBe(false);
+  expect(observedList(forms.register).props.alignItemsAtEnd).toBeUndefined();
   // New cells receive Yoga measurements before becoming interactive natively.
   for (const view of screen
     .getByTestId("auth-form")

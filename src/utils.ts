@@ -28,7 +28,9 @@ export const TargetContext = createContext<TargetRegistry | null>(null);
 export const LayoutContext = createContext<unknown>(null);
 export const EnvironmentContext = createContext(false);
 export const DialogContext = createContext<unknown>(null);
+export const ResizeContext = createContext(false);
 export const ScrollSettings = createContext<ScrollSettingsValue>({
+  enabled: true,
   bottomOffset: 16,
   extraKeyboardSpace: 0,
   scrollRef: undefined,

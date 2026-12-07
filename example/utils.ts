@@ -74,7 +74,6 @@ function formWidgets(mode: FormMode): readonly Widgets[] {
       props: { field, next: names[index + 1] },
     })),
     { id: "terms", type: Widget.TermsLink, props: {} },
-    { id: "actions", type: Widget.Actions, props: {} },
   ];
 }
 export const forms = {

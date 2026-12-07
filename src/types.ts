@@ -177,6 +177,7 @@ export type InternalListProps<T extends Widgets> = WidgetListProps<T> & {
   listRef: RefObject<LegendListRef | null>;
 };
 export type ScrollSettingsValue = {
+  enabled: boolean;
   bottomOffset: number;
   extraKeyboardSpace: number;
   scrollRef: RefObject<KeyboardAwareScrollViewRef | null> | undefined;
@@ -188,6 +189,7 @@ export type InsetEdgeProps = {
   edge: "top" | "bottom";
   inset: number;
   slot: WidgetListProps["ListHeaderComponent"];
+  onHeight?: (height: number) => void;
 };
 export type ViewportProps = PropsWithChildren<{
   contentHeight: number;

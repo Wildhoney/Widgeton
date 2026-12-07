@@ -5,7 +5,8 @@ import { Layout, Mode, useHandler } from "widgeton";
 import type { Errors, Field, FormMode, Values, Widgets } from "../../types";
 import { emptyValues, fields, FormContext, forms, validate } from "../../utils";
 import { render } from "../../registry/utils";
-import { colors } from "../../theme/utils";
+import { colors, styles } from "../../theme/utils";
+import { FormActions } from "../form-actions";
 export function App(): ReactElement {
   const handler = useHandler<Widgets>();
   const [mode, setMode] = useState<FormMode>("signin");
@@ -62,7 +63,9 @@ export function App(): ReactElement {
         widgets={forms[mode]}
         render={render}
         mode={layoutMode}
-        alignItemsAtEnd={mode === "signin"}
+        contentContainerStyle={styles.content}
+        ListFooterComponent={FormActions}
+        ListFooterComponentStyle={styles.footer}
         maintainVisibleContentPosition={false}
         estimatedItemSize={84}
         keyboardShouldPersistTaps="handled"

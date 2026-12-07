@@ -1,7 +1,12 @@
 import { isValidElement } from "react";
 import { View } from "react-native";
 import type { InsetEdgeProps } from "../../types";
-export function InsetEdge({ edge, inset, slot: Slot }: InsetEdgeProps) {
+export function InsetEdge({
+  edge,
+  inset,
+  slot: Slot,
+  onHeight,
+}: InsetEdgeProps) {
   const content = isValidElement(Slot) ? Slot : Slot ? <Slot /> : null;
   const spacer = (
     <View
@@ -10,15 +15,23 @@ export function InsetEdge({ edge, inset, slot: Slot }: InsetEdgeProps) {
       style={{ height: inset }}
     />
   );
-  return edge === "top" ? (
-    <>
-      {spacer}
-      {content}
-    </>
+  const children =
+    edge === "top" ? (
+      <>
+        {spacer}
+        {content}
+      </>
+    ) : (
+      <>
+        {content}
+        {spacer}
+      </>
+    );
+  return onHeight ? (
+    <View onLayout={(event) => onHeight(event.nativeEvent.layout.height)}>
+      {children}
+    </View>
   ) : (
-    <>
-      {content}
-      {spacer}
-    </>
+    children
   );
 }

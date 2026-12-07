@@ -5,7 +5,6 @@ export enum Widget {
   Header,
   Field,
   TermsLink,
-  Actions,
   TermsHeader,
   TermsSection,
   TermsClose,
@@ -38,7 +37,6 @@ export type InputInstance = ComponentRef<typeof TextInput>;
 export type HeaderWidget = Item<Widget.Header, Record<string, never>>;
 export type FieldWidget = Item<Widget.Field, { field: Field; next?: Field }>;
 export type TermsLinkWidget = Item<Widget.TermsLink, Record<string, never>>;
-export type ActionsWidget = Item<Widget.Actions, Record<string, never>>;
 export type TermsHeaderWidget = Item<
   Widget.TermsHeader,
   { title: string; subtitle: string }
@@ -56,7 +54,6 @@ export type Widgets =
   | HeaderWidget
   | FieldWidget
   | TermsLinkWidget
-  | ActionsWidget
   | TermsHeaderWidget
   | TermsSectionWidget
   | TermsCloseWidget

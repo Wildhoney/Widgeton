@@ -22,7 +22,7 @@ export function FormHeader(): ReactElement {
             void layout.dialog
               .open(settings, {
                 detents: [0.5, 0.85],
-                style: { backgroundColor: colors.lavender },
+                style: { backgroundColor: colors.background },
                 listProps: { testID: "settings-list", estimatedItemSize: 90 },
               })
               .catch(() => setError("Could not open settings."))

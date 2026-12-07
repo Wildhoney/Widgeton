@@ -1,10 +1,18 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { View, StyleSheet, useWindowDimensions } from "react-native";
 import type { ContentMetrics, ScreenProps, Widgets } from "../../types";
 import {
   contentSpacing,
   naturalContentHeight,
   ScrollSettings,
+  ResizeContext,
 } from "../../utils";
 import { renderKeyboardScroller } from "../scroller/utils";
 import { InsetEdge } from "../inset-edge";
@@ -28,12 +36,13 @@ export function Screen<T extends Widgets>({
   ...props
 }: ScreenProps<T>) {
   const window = useWindowDimensions();
+  const resizing = useContext(ResizeContext);
   const [bottomGap, setBottomGap] = useState(0);
   const metrics = useRef<ContentMetrics>({ header: 0, footer: 0, native: 0 });
   const { padding, gap, minimum } = contentSpacing(props);
   const reportHeight = useCallback(() => {
     onContentHeight(
-      alignItemsAtEnd && !props.horizontal
+      !props.horizontal
         ? naturalContentHeight(listRef.current?.getState(), metrics.current, {
             padding,
             gap,
@@ -41,15 +50,7 @@ export function Screen<T extends Widgets>({
           })
         : metrics.current.native,
     );
-  }, [
-    alignItemsAtEnd,
-    props.horizontal,
-    listRef,
-    onContentHeight,
-    padding,
-    gap,
-    minimum,
-  ]);
+  }, [props.horizontal, listRef, onContentHeight, padding, gap, minimum]);
   useLayoutEffect(() => {
     const state = listRef.current?.getState();
     const unsubscribe = state?.listen("totalSize", (items) => {
@@ -61,11 +62,12 @@ export function Screen<T extends Widgets>({
   }, [listRef, reportHeight]);
   const settings = useMemo(
     () => ({
+      enabled: !resizing,
       bottomOffset: keyboardOffset,
       extraKeyboardSpace: -Math.max(geometry.bottom, bottomGap),
       scrollRef: keyboardRef,
     }),
-    [keyboardOffset, geometry.bottom, bottomGap, keyboardRef],
+    [resizing, keyboardOffset, geometry.bottom, bottomGap, keyboardRef],
   );
   return (
     <ScrollSettings.Provider value={settings}>
@@ -94,12 +96,7 @@ export function Screen<T extends Widgets>({
               reportHeight();
               onContentSizeChange?.(width, height);
             }}
-            onMetricsChange={(measured) => {
-              metrics.current.header = measured.headerSize;
-              metrics.current.footer = measured.footerSize;
-              reportHeight();
-              onMetricsChange?.(measured);
-            }}
+            onMetricsChange={onMetricsChange}
             onReady={() => {
               reportHeight();
               onReady?.();
@@ -109,6 +106,10 @@ export function Screen<T extends Widgets>({
                 edge="top"
                 inset={geometry.content}
                 slot={ListHeaderComponent}
+                onHeight={(height) => {
+                  metrics.current.header = height;
+                  reportHeight();
+                }}
               />
             }
             ListFooterComponent={
@@ -116,6 +117,10 @@ export function Screen<T extends Widgets>({
                 edge="bottom"
                 inset={geometry.bottom}
                 slot={ListFooterComponent}
+                onHeight={(height) => {
+                  metrics.current.footer = height;
+                  reportHeight();
+                }}
               />
             }
             renderScrollComponent={native ? undefined : renderKeyboardScroller}

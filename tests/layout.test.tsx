@@ -3,7 +3,9 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createRef } from "react";
 import { Text } from "react-native";
 import { TrueSheet } from "@lodev09/react-native-true-sheet/mock";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Layout, Mode, useLayout, type Handlers, type Widgets } from "../src";
+import * as viewport from "../src/components/viewport";
 
 type TextWidget = Widgets<"text", { text: string }>;
 const renderText = (item: TextWidget) => <Text>{item.props.text}</Text>;
@@ -12,6 +14,64 @@ const listProps = {
   estimatedItemSize: 100,
   showImmediately: true,
 };
+
+test("a flexible list footer does not count its empty space as content height", async () => {
+  const measured = jest.spyOn(viewport, "Viewport");
+  const widgets: TextWidget[] = [
+    { id: "first", type: "text", props: { text: "First" } },
+    { id: "second", type: "text", props: { text: "Second" } },
+  ];
+  try {
+    await render(
+      <Layout
+        widgets={widgets}
+        render={renderText}
+        mode={Mode.None}
+        contentContainerStyle={{ flexGrow: 1 }}
+        ListFooterComponent={<Text>Submit</Text>}
+        ListFooterComponentStyle={{ flexGrow: 1, justifyContent: "flex-end" }}
+        {...listProps}
+      />,
+    );
+    for (const label of ["First", "Second"]) {
+      await fireEvent(screen.getByText(label).parent!, "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 100 } },
+      });
+    }
+    await fireEvent(
+      screen.getAllByTestId("widgeton-safe-top")[0]!.parent!,
+      "layout",
+      {
+        nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 0 } },
+      },
+    );
+    await fireEvent(
+      screen.getAllByTestId("widgeton-safe-bottom")[0]!.parent!,
+      "layout",
+      {
+        nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 72 } },
+      },
+    );
+    const list = observedList(widgets);
+    await act(() => list.props.onContentSizeChange?.(400, 600));
+    expect(measured.mock.calls.at(-1)?.[0].contentHeight).toBe(272);
+    await fireEvent(
+      screen.getByTestId("widgeton-keyboard-viewport").parent!,
+      "layout",
+      {
+        nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 600 } },
+      },
+    );
+    expect(
+      jest.mocked(KeyboardAwareScrollView).mock.calls.at(-1)?.[0].enabled,
+    ).toBe(false);
+    // Reflowing the flexible footer during keyboard animation preserves this.
+    await act(() => list.props.onContentSizeChange?.(400, 350));
+    expect(measured.mock.calls.at(-1)?.[0].contentHeight).toBe(272);
+  } finally {
+    measured.mockRestore();
+  }
+});
 
 test("handler resolves stable IDs and offsets on its own list", async () => {
   const handler = createRef<Handlers<TextWidget>>();

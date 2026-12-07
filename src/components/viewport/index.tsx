@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View, useWindowDimensions } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -7,21 +7,29 @@ import Animated, {
 import {
   useKeyboardHandler,
   useReanimatedKeyboardAnimation,
+  useKeyboardState,
 } from "react-native-keyboard-controller";
-import type { ViewportProps, ViewInstance } from "../../types";
-import { keyboardOverlap, shouldResize } from "../../utils";
+import type { MeasuredTarget, ViewportProps, ViewInstance } from "../../types";
+import { keyboardOverlap, ResizeContext, shouldResize } from "../../utils";
 
 export function Viewport({ children, contentHeight, style }: ViewportProps) {
   const host = useRef<ViewInstance>(null);
+  const [frame, setFrame] = useState<MeasuredTarget>({ y: 0, height: 0 });
+  const keyboardHeight = useKeyboardState((state) => state.height);
   const frameHeight = useSharedValue(0);
   const top = useSharedValue(0);
   const content = useSharedValue(contentHeight);
-  const destination = useSharedValue(0);
+  const destination = useSharedValue(keyboardHeight);
   const window = useWindowDimensions();
   const animation = useReanimatedKeyboardAnimation();
   useEffect(() => {
     content.value = contentHeight;
   }, [contentHeight, content]);
+  const resizing = shouldResize(
+    contentHeight,
+    frame.height,
+    keyboardOverlap(frame.height, frame.y, window.height, keyboardHeight),
+  );
   useKeyboardHandler(
     {
       onStart(event) {
@@ -61,14 +69,19 @@ export function Viewport({ children, contentHeight, style }: ViewportProps) {
       style={[{ flex: 1 }, style]}
       ref={host}
       onLayout={(event) => {
-        frameHeight.value = event.nativeEvent.layout.height;
+        const height = event.nativeEvent.layout.height;
+        frameHeight.value = height;
+        setFrame((current) => ({ ...current, height }));
         host.current?.measureInWindow((_x, y) => {
           top.value = y;
+          setFrame({ y, height });
         });
       }}
     >
       <Animated.View testID="widgeton-keyboard-viewport" style={animatedStyle}>
-        {children}
+        <ResizeContext.Provider value={resizing}>
+          {children}
+        </ResizeContext.Provider>
       </Animated.View>
     </View>
   );

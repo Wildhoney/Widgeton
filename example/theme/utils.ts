@@ -1,14 +1,11 @@
 import { StyleSheet } from "react-native";
 export const colors = {
-  background: "#F4F6FB",
-  pink: "#F6E3E9",
-  green: "#E6F0E3",
-  lavender: "#EDE6F7",
-  ink: "#24364C",
-  muted: "#6B788A",
-  blue: "#365BCC",
+  background: "#FFFFFF",
+  ink: "#000000",
+  muted: "#666666",
+  subtle: "#F2F2F2",
+  border: "#D4D4D4",
   paper: "#FFFFFF",
-  error: "#A13949",
 };
 export const styles = StyleSheet.create({
   setting: {
@@ -17,14 +14,12 @@ export const styles = StyleSheet.create({
     gap: 16,
     paddingHorizontal: 24,
     paddingVertical: 18,
-    backgroundColor: colors.lavender,
   },
   settingsButton: { minHeight: 28, justifyContent: "center" },
   header: {
     paddingHorizontal: 24,
     paddingTop: 12,
     paddingBottom: 10,
-    backgroundColor: colors.pink,
   },
   brand: { fontSize: 13, fontWeight: "600", color: colors.muted },
   title: {
@@ -44,14 +39,13 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 12,
   },
-  activeTab: { backgroundColor: colors.paper },
+  activeTab: { backgroundColor: colors.subtle },
   tabText: { fontSize: 14, fontWeight: "500", color: colors.muted },
-  activeTabText: { color: colors.blue },
+  activeTabText: { color: colors.ink },
   field: {
     paddingHorizontal: 24,
     paddingTop: 8,
     paddingBottom: 8,
-    backgroundColor: colors.green,
   },
   label: {
     fontSize: 13,
@@ -68,22 +62,31 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.ink,
     backgroundColor: colors.paper,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  invalid: { borderColor: colors.error, borderWidth: 1 },
-  error: { fontSize: 12, lineHeight: 17, color: colors.error, marginTop: 6 },
-  termsLink: { paddingHorizontal: 24, backgroundColor: colors.lavender },
+  invalid: { borderColor: colors.ink },
+  error: {
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: "500",
+    color: colors.ink,
+    marginTop: 6,
+  },
+  termsLink: { paddingHorizontal: 24 },
   termsButton: { minHeight: 44, justifyContent: "center" },
-  linkText: { fontSize: 14, fontWeight: "500", color: colors.blue },
+  linkText: { fontSize: 14, fontWeight: "500", color: colors.ink },
+  content: { flexGrow: 1 },
+  footer: { flexGrow: 1, justifyContent: "flex-end" },
   actions: {
     paddingHorizontal: 24,
     paddingTop: 10,
     paddingBottom: 10,
-    backgroundColor: colors.background,
   },
   button: {
     minHeight: 52,
     borderRadius: 14,
-    backgroundColor: colors.blue,
+    backgroundColor: colors.ink,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -93,7 +96,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 28,
     paddingBottom: 20,
-    backgroundColor: colors.lavender,
   },
   headingRow: {
     flexDirection: "row",
@@ -111,7 +113,6 @@ export const styles = StyleSheet.create({
   termsSection: {
     paddingHorizontal: 24,
     paddingVertical: 20,
-    backgroundColor: colors.lavender,
   },
   sectionTitle: {
     fontSize: 17,
@@ -124,6 +125,5 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 12,
     paddingBottom: 28,
-    backgroundColor: colors.lavender,
   },
 });
