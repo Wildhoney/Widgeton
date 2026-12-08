@@ -32,8 +32,8 @@ export const SurfaceContext = createContext<unknown>(null);
 export const EnvironmentContext = createContext(false);
 /** Shares the parent surface dialog registry with declarative dialog children. */
 export const DialogContext = createContext<DialogRegistry | null>(null);
-/** Indicates that short content is being resized above the keyboard instead of scrolled. */
-export const ResizeContext = createContext(false);
+/** Whether measured content fits above the keyboard; undefined while the viewport is unmeasured. */
+export const ResizeContext = createContext<boolean | undefined>(undefined);
 /** Passes keyboard settings into the stable LegendList scroll-component factory. */
 export const ScrollSettings = createContext<ScrollSettingsValue>({
   enabled: true,

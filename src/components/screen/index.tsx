@@ -30,6 +30,8 @@ export function Screen<T extends Widget>({
   onContentHeight,
   ListHeaderComponent,
   ListFooterComponent,
+  ListFooterComponentStyle,
+  contentContainerStyle,
   onContentSizeChange,
   alignItemsAtEnd,
   onMetricsChange,
@@ -40,7 +42,10 @@ export function Screen<T extends Widget>({
   const resizing = useContext(ResizeContext);
   const [bottomGap, setBottomGap] = useState(0);
   const metrics = useRef<ContentMetrics>({ header: 0, footer: 0, native: 0 });
-  const { padding, gap, minimum } = contentSpacing(props);
+  const { padding, gap, minimum } = contentSpacing({
+    ...props,
+    contentContainerStyle,
+  });
   const reportHeight = useCallback(() => {
     onContentHeight(
       !props.horizontal
@@ -88,6 +93,16 @@ export function Screen<T extends Widget>({
         >
           <WidgetList
             {...props}
+            contentContainerStyle={
+              resizing === false
+                ? [contentContainerStyle, styles.flow]
+                : contentContainerStyle
+            }
+            ListFooterComponentStyle={
+              resizing === false
+                ? [ListFooterComponentStyle, styles.flow]
+                : ListFooterComponentStyle
+            }
             alignItemsAtEnd={alignItemsAtEnd}
             listRef={listRef}
             contentInsetAdjustmentBehavior="never"
@@ -132,4 +147,4 @@ export function Screen<T extends Widget>({
   );
 }
 /** Shared flex styles that let content participate in native layout without absolute positioning. */
-const styles = StyleSheet.create({ fill: { flex: 1 } });
+const styles = StyleSheet.create({ fill: { flex: 1 }, flow: { flexGrow: 0 } });

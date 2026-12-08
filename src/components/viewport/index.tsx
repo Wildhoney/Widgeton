@@ -38,16 +38,19 @@ export function Viewport({
   useEffect(() => {
     content.value = contentHeight;
   }, [contentHeight, content]);
-  const resizing = shouldResize(
-    contentHeight,
-    frame.height,
-    keyboardOverlap(
-      frame.height,
-      frame.y + windowOffset,
-      window.height,
-      keyboardHeight,
-    ),
-  );
+  const resizing =
+    frame.height > 0
+      ? shouldResize(
+          contentHeight,
+          frame.height,
+          keyboardOverlap(
+            frame.height,
+            frame.y + windowOffset,
+            window.height,
+            keyboardHeight,
+          ),
+        )
+      : undefined;
   useAnimatedReaction(
     () => animationHeight.value,
     (height) => {

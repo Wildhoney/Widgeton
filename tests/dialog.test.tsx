@@ -31,13 +31,15 @@ const listProps = {
 };
 
 test.each([
-  ["ios", 100, 465],
-  ["android", 100, 465],
-  ["ios", 700, 800],
-  ["android", 700, 800],
+  ["ios", 100, 465, 1],
+  ["android", 100, 465, 1],
+  ["ios", 426, 800, 0],
+  ["android", 426, 800, 0],
+  ["ios", 700, 800, 0],
+  ["android", 700, 800, 0],
 ] as const)(
-  "%s dialog content height %i keeps its footer above the keyboard when it fits and preserves native scrolling otherwise",
-  async (platform, height, expected) => {
+  "%s dialog content height %i removes flexible filler when it overflows the keyboard and restores it on close",
+  async (platform, height, expected, grow) => {
     const handler = createRef<Handlers<TextWidget>>();
     const styles = jest.spyOn(animated, "useAnimatedStyle");
     const os = jest.replaceProperty(Platform, "OS", platform);
@@ -68,6 +70,11 @@ test.each([
             render={renderText}
             mode={Mode.Edge}
             ListFooterComponent={<Text>Send</Text>}
+            contentContainerStyle={{ flexGrow: 1 }}
+            ListFooterComponentStyle={{
+              flexGrow: 1,
+              justifyContent: "flex-end",
+            }}
             {...listProps}
           />
         </Surface>,
@@ -110,11 +117,27 @@ test.each([
         }),
       );
       expect(styles.mock.calls.at(-1)![0]().height).toBe(expected);
+      expect(
+        StyleSheet.flatten(observedList(widgets).props.contentContainerStyle)
+          ?.flexGrow,
+      ).toBe(grow);
+      expect(
+        StyleSheet.flatten(observedList(widgets).props.ListFooterComponentStyle)
+          ?.flexGrow,
+      ).toBe(grow);
       expect(observedList(widgets).props.renderScrollComponent).toBeUndefined();
       await act(() =>
         keyboard.onEnd?.({ height: 0, progress: 0, duration: 250, target: 1 }),
       );
       expect(styles.mock.calls.at(-1)![0]().height).toBe(800);
+      expect(
+        StyleSheet.flatten(observedList(widgets).props.contentContainerStyle)
+          ?.flexGrow,
+      ).toBe(1);
+      expect(
+        StyleSheet.flatten(observedList(widgets).props.ListFooterComponentStyle)
+          ?.flexGrow,
+      ).toBe(1);
     } finally {
       styles.mockRestore();
       dimensions.mockRestore();
