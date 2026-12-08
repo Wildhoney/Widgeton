@@ -4,7 +4,6 @@ import { Mode, type Widget, type Handlers } from "widgeton";
 export enum Type {
   Header,
   Field,
-  ContactLink,
   ContactType,
   ContactField,
   DialogHeader,
@@ -69,7 +68,6 @@ export type FormState = {
 export type InputInstance = ComponentRef<typeof TextInput>;
 export type HeaderWidget = Widget<Type.Header, Record<string, never>>;
 export type FieldWidget = Widget<Type.Field, { field: Field; next?: Field }>;
-export type ContactLinkWidget = Widget<Type.ContactLink, Record<string, never>>;
 export type ContactTypeWidget = Widget<Type.ContactType, Record<string, never>>;
 export type ContactFieldWidget = Widget<
   Type.ContactField,
@@ -87,7 +85,6 @@ export type SettingWidget = Widget<
 export type Widgets =
   | HeaderWidget
   | FieldWidget
-  | ContactLinkWidget
   | ContactTypeWidget
   | ContactFieldWidget
   | DialogHeaderWidget

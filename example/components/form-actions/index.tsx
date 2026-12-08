@@ -3,11 +3,12 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useForm } from "../../utils";
 import { styles } from "../../theme/utils";
+import { ContactLink } from "../contact-link";
 export function FormActions(): ReactElement {
   const form = useForm();
   const [error, setError] = useState("");
   return (
-    <View style={styles.actions}>
+    <View style={[styles.actions, styles.formActions]}>
       {form.message ? (
         <Text role="alert" style={styles.message}>
           {form.message}
@@ -18,6 +19,7 @@ export function FormActions(): ReactElement {
           {error}
         </Text>
       ) : null}
+      <ContactLink />
       <Pressable
         role="button"
         accessibilityLabel={

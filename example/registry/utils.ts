@@ -3,7 +3,6 @@ import { createElement } from "react";
 import { Type, type Widgets } from "../types";
 import { FormHeader } from "../components/form-header";
 import { FormField } from "../components/form-field";
-import { ContactLink } from "../components/contact-link";
 import { DialogHeader } from "../components/dialog-header";
 import { ContactType } from "../components/contact-type";
 import { ContactField } from "../components/contact-field";
@@ -15,8 +14,6 @@ export function render(item: Widgets): ReactElement {
       return createElement(FormHeader);
     case Type.Field:
       return createElement(FormField, item.props);
-    case Type.ContactLink:
-      return createElement(ContactLink);
     case Type.DialogHeader:
       return createElement(DialogHeader, item.props);
     case Type.ContactType:

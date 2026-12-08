@@ -75,7 +75,8 @@ export const styles = StyleSheet.create({
     color: colors.error,
     marginTop: 6,
   },
-  contactAction: { paddingHorizontal: 24 },
+  contactAction: { marginBottom: 8 },
+  formActions: { paddingTop: 6 },
   secondaryButton: {
     minHeight: 48,
     paddingHorizontal: 16,

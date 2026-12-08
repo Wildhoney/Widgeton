@@ -90,4 +90,6 @@ Return your own components from `render`; they can use hooks. `useSurface<Widget
 
 `offset` sets the space between the focused input and keyboard when scrolling is needed; it defaults to `0`.
 
+When the keyboard closes, a dialog restores its previous height and any automatic scrolling. A manual drag keeps the position you chose.
+
 Requires React 19 and the [native dependencies](./package.json). Providers are automatic. Try the [native forms example](./example/README.md) for keyboard handling, validation, safe-area modes, and drawers.

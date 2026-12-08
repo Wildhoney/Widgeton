@@ -310,6 +310,29 @@ export type NativeInputScrollOptions = {
   /** Native dialog window origin relative to the main screen. */
   windowOffset: number;
 };
+/** Native dialog scroll events and list ref used to restore automatic keyboard scrolling. */
+export type DialogScrollOptions = Pick<
+  ScrollViewProps,
+  | "onScroll"
+  | "onScrollBeginDrag"
+  | "onScrollEndDrag"
+  | "onMomentumScrollEnd"
+  | "horizontal"
+> & {
+  /** Active dialog list. */
+  list: RefObject<LegendListRef | null>;
+};
+/** Scroll position before one keyboard session and whether the user took over scrolling. */
+export type DialogScrollSession = {
+  /** Scroll offset before automatic keyboard adjustments. */
+  offset: number;
+  /** A real drag prevents restoring over the user's chosen position. */
+  dragged: boolean;
+  /** Chosen offset captured before keyboard inset removal changes native scroll geometry. */
+  restoreOffset?: number;
+  /** Offset at the end of the user's drag or momentum, before native inset changes. */
+  manualOffset?: number;
+};
 /** Header or footer slot combined with a measured system-inset spacer. */
 export type InsetEdgeProps = {
   /** Whether the spacer belongs before the header or after the footer. */

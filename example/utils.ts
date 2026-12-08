@@ -78,7 +78,6 @@ function formWidgets(mode: FormMode): readonly Widgets[] {
       type: Type.Field as const,
       props: { field, next: names[index + 1] },
     })),
-    { id: "terms", type: Type.ContactLink, props: {} },
   ];
 }
 export const forms = {

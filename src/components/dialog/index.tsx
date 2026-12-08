@@ -8,9 +8,10 @@ import {
 } from "react-native-keyboard-controller";
 import type { PendingDialog, DialogProps, Widget } from "../../types";
 import { Mode } from "../../types";
-import { useDialogs } from "../../utils";
+import { nextFrame, useDialogs } from "../../utils";
 import { Content } from "../content";
 import { useInputClearance } from "../../hooks/input-clearance/utils";
+import { useDialogScroll } from "../../hooks/dialog-scroll/utils";
 /** Registers a declarative, keyboard-aware native sheet under its parent Surface. Open it through the shared handler. */
 export function Dialog<T extends Widget>({
   id,
@@ -25,6 +26,14 @@ export function Dialog<T extends Widget>({
   const registry = useDialogs();
   const sheet = useRef<TrueSheet>(null);
   const list = useRef<LegendListRef>(null);
+  const scroll = useDialogScroll({
+    list,
+    horizontal: props.horizontal,
+    onScroll: props.onScroll,
+    onScrollBeginDrag: props.onScrollBeginDrag,
+    onScrollEndDrag: props.onScrollEndDrag,
+    onMomentumScrollEnd: props.onMomentumScrollEnd,
+  });
   const pending = useRef<PendingDialog | null>(null);
   const restingDetent = useRef(0);
   const presented = useRef(false);
@@ -50,6 +59,7 @@ export function Dialog<T extends Widget>({
           async close() {
             presented.current = false;
             keyboard.current = false;
+            scroll.reset();
             await sheet.current?.dismiss();
             setVisible(false);
           },
@@ -81,15 +91,27 @@ export function Dialog<T extends Widget>({
   );
   useEffect(() => {
     const show = KeyboardEvents.addListener("keyboardWillShow", () => {
-      if (presented.current) keyboard.current = true;
+      if (presented.current && !keyboard.current) {
+        scroll.begin();
+        keyboard.current = true;
+      }
+    });
+    const hiding = KeyboardEvents.addListener("keyboardWillHide", () => {
+      if (presented.current && keyboard.current) scroll.prepare();
     });
     const hide = KeyboardEvents.addListener("keyboardDidHide", () => {
       if (!presented.current || !keyboard.current) return;
       keyboard.current = false;
-      void sheet.current?.resize(restingDetent.current);
+      const restore = scroll.finish();
+      void sheet.current
+        ?.resize(restingDetent.current)
+        .then(nextFrame)
+        .then(restore)
+        .catch(() => {});
     });
     return () => {
       show.remove();
+      hiding.remove();
       hide.remove();
     };
   }, []);
@@ -115,6 +137,7 @@ export function Dialog<T extends Widget>({
         restingDetent.current = event.nativeEvent.index;
         presented.current = true;
         keyboard.current = false;
+        scroll.reset();
         options.onWillPresent?.(event);
       }}
       onDetentChange={(event) => {
@@ -125,18 +148,30 @@ export function Dialog<T extends Widget>({
       onWillDismiss={(event) => {
         presented.current = false;
         keyboard.current = false;
+        scroll.reset();
         options.onWillDismiss?.(event);
       }}
       onDidDismiss={(event) => {
         presented.current = false;
         keyboard.current = false;
+        scroll.reset();
         registry.dismissed(id);
         setVisible(false);
         options.onDidDismiss?.(event);
       }}
     >
       {visible ? (
-        <Content {...props} mode={mode} offset={offset} native listRef={list} />
+        <Content
+          {...props}
+          onScroll={scroll.onScroll}
+          onScrollBeginDrag={scroll.onScrollBeginDrag}
+          onScrollEndDrag={scroll.onScrollEndDrag}
+          onMomentumScrollEnd={scroll.onMomentumScrollEnd}
+          mode={mode}
+          offset={offset}
+          native
+          listRef={list}
+        />
       ) : null}
     </TrueSheet>
   );
