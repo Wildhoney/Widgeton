@@ -8,10 +8,13 @@ export function ContactLink(): ReactElement {
   const form = useForm();
   const [error, setError] = useState("");
   return (
-    <View style={styles.termsLink}>
+    <View style={styles.contactAction}>
       <Pressable
         role="button"
-        style={styles.termsButton}
+        style={({ pressed }) => [
+          styles.secondaryButton,
+          pressed && styles.pressedButton,
+        ]}
         onPress={() =>
           void form
             .openDialog(Id.Contact)
@@ -20,7 +23,7 @@ export function ContactLink(): ReactElement {
             )
         }
       >
-        <Text style={styles.linkText}>Contact us</Text>
+        <Text style={styles.secondaryButtonText}>Contact us</Text>
       </Pressable>
       {error ? (
         <Text role="alert" style={styles.error}>
