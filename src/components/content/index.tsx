@@ -2,6 +2,7 @@ import type { LegendListRef } from "@legendapp/list/react-native";
 import { NavigationContext } from "@react-navigation/native";
 import {
   useContext,
+  useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -10,6 +11,7 @@ import {
 import { StyleSheet, useWindowDimensions } from "react-native";
 import {
   useKeyboardState,
+  useReanimatedFocusedInput,
   type KeyboardAwareScrollViewRef,
 } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -58,6 +60,12 @@ export function Content<T extends Widget>({
   const keyboard = useKeyboardState();
   const window = useWindowDimensions();
   const geometry = safeGeometry(mode, insets, native);
+  const { update } = useReanimatedFocusedInput();
+  useEffect(() => {
+    if (native) return;
+    const frame = requestAnimationFrame(() => void update());
+    return () => cancelAnimationFrame(frame);
+  }, [native, geometry.viewport, geometry.content, geometry.bottom, update]);
   const [contentHeight, setContentHeight] = useState(0);
   const latest = useRef({ props, geometry, keyboard, window, native });
   latest.current = { props, geometry, keyboard, window, native };

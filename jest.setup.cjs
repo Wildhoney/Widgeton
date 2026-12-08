@@ -5,9 +5,14 @@ jest.mock("@lodev09/react-native-true-sheet", () =>
 jest.mock("react-native-keyboard-controller", () => {
   const React = require("react");
   const mock = require("react-native-keyboard-controller/jest");
+  const update = jest.fn(async () => {});
 
   return {
     ...mock,
+    useReanimatedFocusedInput: jest.fn(() => ({
+      ...mock.useReanimatedFocusedInput(),
+      update,
+    })),
     KeyboardAwareScrollView: jest.fn((props) =>
       React.createElement(mock.KeyboardAwareScrollView, props),
     ),
