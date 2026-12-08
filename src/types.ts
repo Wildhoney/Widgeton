@@ -312,6 +312,8 @@ export type InsetEdgeProps = {
 export type ViewportProps = PropsWithChildren<{
   /** Natural content height used to decide whether resizing above the keyboard is possible. */
   contentHeight: number;
+  /** Screen-space origin of a native dialog window, omitted by its local view measurements. */
+  windowOffset?: number;
   /** Background and layout styling applied to the outer viewport. */
   style?: ScrollViewProps["style"];
 }>;

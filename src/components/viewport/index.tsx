@@ -15,7 +15,12 @@ import type { MeasuredTarget, ViewportProps, ViewInstance } from "../../types";
 import { keyboardOverlap, ResizeContext, shouldResize } from "../../utils";
 
 /** Animates short-content height using native keyboard movement frames; preserves long-content dimensions. */
-export function Viewport({ children, contentHeight, style }: ViewportProps) {
+export function Viewport({
+  children,
+  contentHeight,
+  windowOffset = 0,
+  style,
+}: ViewportProps) {
   const host = useRef<ViewInstance>(null);
   const [frame, setFrame] = useState<MeasuredTarget>({ y: 0, height: 0 });
   const [keyboardHeight, setKeyboardHeight] = useState(
@@ -36,7 +41,12 @@ export function Viewport({ children, contentHeight, style }: ViewportProps) {
   const resizing = shouldResize(
     contentHeight,
     frame.height,
-    keyboardOverlap(frame.height, frame.y, window.height, keyboardHeight),
+    keyboardOverlap(
+      frame.height,
+      frame.y + windowOffset,
+      window.height,
+      keyboardHeight,
+    ),
   );
   useAnimatedReaction(
     () => animationHeight.value,
@@ -112,13 +122,13 @@ export function Viewport({ children, contentHeight, style }: ViewportProps) {
     if (frameHeight.value === 0) return { flex: 1 };
     const overlap = keyboardOverlap(
       frameHeight.value,
-      top.value,
+      top.value + windowOffset,
       window.height,
       changing.value ? displayedHeight.value : animationHeight.value,
     );
     const targetOverlap = keyboardOverlap(
       frameHeight.value,
-      top.value,
+      top.value + windowOffset,
       window.height,
       destination.value,
     );

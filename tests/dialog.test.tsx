@@ -3,10 +3,13 @@ import { observedList, observedListRef } from "./legend-list";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createRef } from "react";
 import { Platform, StyleSheet, Text } from "react-native";
+import * as native from "react-native";
 import {
   useFocusedInputHandler,
+  useKeyboardHandler,
   useReanimatedFocusedInput,
 } from "react-native-keyboard-controller";
+import * as animated from "react-native-reanimated";
 import { useAnimatedReaction } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TrueSheet } from "@lodev09/react-native-true-sheet/mock";
@@ -26,6 +29,100 @@ const listProps = {
   estimatedItemSize: 100,
   showImmediately: true,
 };
+
+test.each([
+  ["ios", 100, 465],
+  ["android", 100, 465],
+  ["ios", 700, 800],
+  ["android", 700, 800],
+] as const)(
+  "%s dialog content height %i keeps its footer above the keyboard when it fits and preserves native scrolling otherwise",
+  async (platform, height, expected) => {
+    const handler = createRef<Handlers<TextWidget>>();
+    const styles = jest.spyOn(animated, "useAnimatedStyle");
+    const os = jest.replaceProperty(Platform, "OS", platform);
+    const insets = jest.mocked(useSafeAreaInsets);
+    const originalInsets = insets.getMockImplementation()!;
+    insets.mockReturnValue({ top: 54, bottom: 0, left: 0, right: 0 });
+    const dimensions = jest
+      .spyOn(
+        jest.requireActual<typeof native>("react-native"),
+        "useWindowDimensions",
+      )
+      .mockReturnValue({ width: 400, height: 854, scale: 1, fontScale: 1 });
+    const widgets: TextWidget[] = [
+      { id: "input", type: "text", props: { text: "Dialog input" } },
+    ];
+    try {
+      await render(
+        <Surface
+          handler={handler}
+          widgets={[]}
+          render={renderText}
+          {...listProps}
+        >
+          <Dialog
+            id="contact"
+            handler={handler}
+            widgets={widgets}
+            render={renderText}
+            mode={Mode.Edge}
+            ListFooterComponent={<Text>Send</Text>}
+            {...listProps}
+          />
+        </Surface>,
+      );
+      let opening: Promise<void> | undefined;
+      await act(() => {
+        opening = handler.current?.dialog.open("contact");
+      });
+      await opening;
+      await fireEvent(screen.getByText("Dialog input").parent!, "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 400, height } },
+      });
+      await fireEvent(
+        screen.getAllByTestId("widgeton-safe-bottom").at(-1)!.parent!,
+        "layout",
+        {
+          nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 72 } },
+        },
+      );
+      const viewports = screen.getAllByTestId("widgeton-keyboard-viewport");
+      expect(viewports).toHaveLength(2);
+      await fireEvent(viewports.at(-1)!.parent!, "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
+      });
+      const keyboard = jest.mocked(useKeyboardHandler).mock.calls.at(-1)![0];
+      await act(() =>
+        keyboard.onStart?.({
+          height: 335,
+          progress: 1,
+          duration: 250,
+          target: 1,
+        }),
+      );
+      await act(() =>
+        keyboard.onMove?.({
+          height: 335,
+          progress: 1,
+          duration: 250,
+          target: 1,
+        }),
+      );
+      expect(styles.mock.calls.at(-1)![0]().height).toBe(expected);
+      expect(observedList(widgets).props.renderScrollComponent).toBeUndefined();
+      await act(() =>
+        keyboard.onEnd?.({ height: 0, progress: 0, duration: 250, target: 1 }),
+      );
+      expect(styles.mock.calls.at(-1)![0]().height).toBe(800);
+    } finally {
+      styles.mockRestore();
+      dimensions.mockRestore();
+      insets.mockImplementation(originalInsets);
+      os.restore();
+    }
+  },
+);
 
 test("an open dialog updates safe-area protection and scroll alignment without replacing its list or the main handler", async () => {
   const handler = createRef<Handlers<TextWidget>>();

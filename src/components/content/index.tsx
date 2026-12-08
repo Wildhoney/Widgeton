@@ -199,18 +199,15 @@ export function Content<T extends Widget>({
   return (
     <SurfaceContext.Provider value={controller}>
       <TargetContext.Provider value={targets.current}>
-        {native ? (
-          screen
-        ) : (
-          <Viewport
-            contentHeight={contentHeight + geometry.viewport}
-            style={{
-              backgroundColor: StyleSheet.flatten(props.style)?.backgroundColor,
-            }}
-          >
-            {screen}
-          </Viewport>
-        )}
+        <Viewport
+          contentHeight={contentHeight + geometry.viewport}
+          windowOffset={native ? insets.top : 0}
+          style={{
+            backgroundColor: StyleSheet.flatten(props.style)?.backgroundColor,
+          }}
+        >
+          {screen}
+        </Viewport>
       </TargetContext.Provider>
     </SurfaceContext.Provider>
   );
