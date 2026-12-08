@@ -8,6 +8,7 @@ import {
   RendererContext,
 } from "../../utils";
 import { renderWidgetItem } from "./utils";
+/** Adapts widget data to LegendList with stable row factories and deduplicated, abortable pagination. */
 export function WidgetList<T extends Widget>({
   widgets,
   render,

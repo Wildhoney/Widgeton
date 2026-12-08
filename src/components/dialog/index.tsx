@@ -7,12 +7,13 @@ import { Mode } from "../../types";
 import { useDialogs } from "../../utils";
 import { Content } from "../content";
 import { useInputClearance } from "../../hooks/input-clearance/utils";
+/** Registers a declarative, keyboard-aware native sheet under its parent Surface. Open it through the shared handler. */
 export function Dialog<T extends Widget>({
   id,
   handler,
   detents = [0.6, 1],
   sheet: options = {},
-  mode = Mode.Scroll,
+  mode = Mode.Underlay,
   offset = 0,
   children,
   ...props
@@ -81,7 +82,7 @@ export function Dialog<T extends Widget>({
         StyleSheet.flatten(props.style)?.backgroundColor
       }
       scrollableRef={list}
-      insetAdjustment={mode === Mode.None ? "never" : "automatic"}
+      insetAdjustment={mode === Mode.Edge ? "never" : "automatic"}
       scrollableOptions={{
         contentInsetAdjustment: "never",
         keyboardScrollOffset: offset + clearance,
@@ -99,4 +100,5 @@ export function Dialog<T extends Widget>({
     </TrueSheet>
   );
 }
+/** Shared flex styles that let content participate in native layout without absolute positioning. */
 const styles = StyleSheet.create({ fill: { flex: 1 } });

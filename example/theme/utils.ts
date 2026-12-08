@@ -5,6 +5,7 @@ export const colors = {
   muted: "#666666",
   subtle: "#F2F2F2",
   border: "#D4D4D4",
+  error: "#C62828",
   paper: "#FFFFFF",
 };
 export const styles = StyleSheet.create({
@@ -71,7 +72,7 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     fontWeight: "500",
-    color: colors.ink,
+    color: colors.error,
     marginTop: 6,
   },
   termsLink: { paddingHorizontal: 24 },

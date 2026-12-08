@@ -1,4 +1,4 @@
-import { createRef } from "react";
+import { createRef, type ComponentProps } from "react";
 import { Text } from "react-native";
 import {
   Surface,
@@ -7,8 +7,6 @@ import {
   useSurface,
   useHandler,
   type Handlers,
-  type SurfaceProps,
-  type DialogProps,
   type Widget,
 } from "../src";
 type Items =
@@ -23,7 +21,7 @@ export function TypedLayout() {
     <Surface<Items>
       handler={localHandler}
       widgets={widgets}
-      mode={Mode.Scroll}
+      mode={Mode.Underlay}
       render={(item) => {
         if (item.type === "header") {
           // @ts-expect-error Header props cannot access task fields.
@@ -51,22 +49,22 @@ export const callback: Widget = {
 };
 // @ts-expect-error Stickiness is not part of the widget data model.
 export const stuck: Widget = { id: 3, type: "header", props: {}, stuck: true };
-export const props: SurfaceProps<Items> = {
+export const props: ComponentProps<typeof Surface<Items>> = {
   handler,
   widgets,
   render: () => null,
 };
-export const oldRef: SurfaceProps<Items> = {
+export const oldRef: ComponentProps<typeof Surface<Items>> = {
   widgets,
   render: () => null,
   // @ts-expect-error The imperative handle uses the handler prop.
   ref: handler,
 };
-export const oldSafe: SurfaceProps<Items> = {
+export const oldSafe: ComponentProps<typeof Surface<Items>> = {
   widgets,
   render: () => null,
   // @ts-expect-error Insets use mode rather than safe.
-  safe: Mode.Scroll,
+  safe: Mode.Underlay,
 };
 
 export const queryCallback: Widget = {
@@ -76,7 +74,7 @@ export const queryCallback: Widget = {
   onThreshold: async () => ({ items: [] }),
 };
 
-export const dialogProps: DialogProps<Items> = {
+export const dialogProps: ComponentProps<typeof Dialog<Items>> = {
   id: 0,
   handler,
   widgets,
@@ -88,12 +86,12 @@ export const dialogProps: DialogProps<Items> = {
     distanceFromEnd,
   }),
 };
-export const nestedDialog: DialogProps<Items> = {
+export const nestedDialog: ComponentProps<typeof Dialog<Items>> = {
   ...dialogProps,
   // @ts-expect-error A Dialog cannot have children.
   children: <Text>No nesting</Text>,
 };
-export const invalidDialog: DialogProps<Items> = {
+export const invalidDialog: ComponentProps<typeof Dialog<Items>> = {
   ...dialogProps,
   // @ts-expect-error Dialog keeps its renderer's widget union.
   widgets: [{ id: "bad", type: "unknown", props: {} }],

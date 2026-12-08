@@ -40,11 +40,12 @@ import {
 import { Screen } from "../screen";
 import { Viewport } from "../viewport";
 
+/** Owns a surface controller, widget targets, and safe geometry, delegating keyboard resizing to the viewport. */
 export function Content<T extends Widget>({
   native = false,
   listRef,
   handler,
-  mode = Mode.Scroll,
+  mode = Mode.Underlay,
   offset = 0,
   ...props
 }: ContentProps<T>) {

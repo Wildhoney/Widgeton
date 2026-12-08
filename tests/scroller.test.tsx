@@ -1,19 +1,37 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import {
   KeyboardAwareScrollView,
+  KeyboardController,
   useFocusedInputHandler,
-  useReanimatedFocusedInput,
   useKeyboardHandler,
+  useReanimatedFocusedInput,
 } from "react-native-keyboard-controller";
-import * as animated from "react-native-reanimated";
-import {
-  useAnimatedReaction,
-  useScrollViewOffset,
-  type SharedValue,
-} from "react-native-reanimated";
+import { useAnimatedReaction } from "react-native-reanimated";
+import { Text } from "react-native";
 import { KeyboardScroller } from "../src/components/scroller";
-import { InsetEdge } from "../src/components/inset-edge";
+import { InsetEdge } from "../src/components/edge";
 import { ScrollSettings } from "../src/utils";
+
+test("a touch refreshes retained input geometry before reopening the keyboard without interfering with visible-keyboard scrolling", async () => {
+  const visible = jest.spyOn(KeyboardController, "isVisible");
+  const update = jest.mocked(useReanimatedFocusedInput().update);
+  const touched = jest.fn();
+  try {
+    await render(
+      <KeyboardScroller testID="retained-focus" onTouchStart={touched} />,
+    );
+    update.mockClear();
+    visible.mockReturnValue(false);
+    await fireEvent(screen.getByTestId("retained-focus"), "touchStart", {});
+    expect(update).toHaveBeenCalledTimes(1);
+    visible.mockReturnValue(true);
+    await fireEvent(screen.getByTestId("retained-focus"), "touchStart", {});
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(touched).toHaveBeenCalledTimes(2);
+  } finally {
+    visible.mockRestore();
+  }
+});
 
 test("the requested keyboard gap starts below the full input rather than its caret", async () => {
   const { input } = useReanimatedFocusedInput();
@@ -57,64 +75,75 @@ test("the requested keyboard gap starts below the full input rather than its car
   }
 });
 
-test("a flexible footer retains its screen position using actual scroll distance, not keyboard height", async () => {
-  const footerShift = { value: 0 } as SharedValue<number>;
-  const styles = jest.spyOn(animated, "useAnimatedStyle");
+test("the keyboard scroller preserves footer content and manual scroll gestures", async () => {
   const measured = jest.fn();
-  try {
-    await render(
-      <ScrollSettings.Provider
-        value={{
-          enabled: true,
-          bottomOffset: 16,
-          extraKeyboardSpace: 0,
-          scrollRef: undefined,
-          footerShift,
-        }}
-      >
-        <KeyboardScroller testID="footer-scroll">
-          <InsetEdge
-            edge="bottom"
-            inset={0}
-            slot={null}
-            footerShift={footerShift}
-            onHeight={measured}
-          />
-        </KeyboardScroller>
-      </ScrollSettings.Provider>,
-    );
-    const scroll = jest.mocked(useScrollViewOffset).mock.results.at(-1)!
-      .value as SharedValue<number>;
-    const keyboard = jest.mocked(useKeyboardHandler).mock.calls.at(-1)![0];
-    const [prepare, react] = jest
-      .mocked(useAnimatedReaction)
-      .mock.calls.at(-2)!;
-    const style = styles.mock.calls.at(-1)![0];
-    scroll.value = 100;
-    keyboard.onStart?.({ height: 335, progress: 1, duration: 250, target: 0 });
-    for (const offset of [100, 125, 160, 220]) {
-      scroll.value = offset;
-      await act(() => react(prepare(), null));
-      const translate = style().transform?.[0] as { translateY: number };
-      expect(700 - (offset - 100) + translate.translateY).toBe(700);
-    }
-    await fireEvent(
-      screen.getByTestId("widgeton-safe-bottom").parent!,
-      "layout",
-      {
-        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 72 } },
-      },
-    );
-    expect(measured).toHaveBeenLastCalledWith(72);
-    await fireEvent(screen.getByTestId("footer-scroll"), "scrollBeginDrag", {
-      nativeEvent: { contentOffset: { x: 0, y: 220 } },
-    });
-    scroll.value = 250;
-    await act(() => react(prepare(), null));
-    expect(footerShift.value).toBe(120);
-    keyboard.onEnd?.({ height: 0, progress: 0, duration: 250, target: 0 });
-    expect(footerShift.value).toBe(0);
-  } finally {
-    styles.mockRestore();
-  }
+  const dragged = jest.fn();
+  const footer = (
+    <InsetEdge
+      edge="bottom"
+      inset={34}
+      slot={<Text>Register</Text>}
+      onHeight={measured}
+    />
+  );
+  await render(
+    <ScrollSettings.Provider
+      value={{
+        enabled: true,
+        bottomOffset: 16,
+        extraKeyboardSpace: -34,
+        scrollRef: undefined,
+      }}
+    >
+      <KeyboardScroller testID="footer-scroll" onScrollBeginDrag={dragged}>
+        {footer}
+      </KeyboardScroller>
+    </ScrollSettings.Provider>,
+  );
+  const props = jest.mocked(KeyboardAwareScrollView).mock.calls.at(-1)![0];
+  expect(props.children).toBe(footer);
+  expect(props.enabled).toBe(true);
+  expect(props.mode).toBe("layout");
+  expect(props.extraKeyboardSpace).toBe(-34);
+  expect(screen.getByText("Register")).toBeOnTheScreen();
+  await fireEvent(
+    screen.getByTestId("widgeton-safe-bottom").parent!,
+    "layout",
+    {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 106 } },
+    },
+  );
+  expect(measured).toHaveBeenLastCalledWith(106);
+  const event = { nativeEvent: { contentOffset: { x: 0, y: 220 } } };
+  await fireEvent(
+    screen.getByTestId("footer-scroll"),
+    "scrollBeginDrag",
+    event,
+  );
+  expect(dragged).toHaveBeenCalledWith(event);
+});
+
+test("keyboard opening rechecks native focus geometry without overriding focus switches or manual scrolling", async () => {
+  await render(<KeyboardScroller />);
+  const assure = jest.fn();
+  const props = jest.mocked(KeyboardAwareScrollView).mock.calls.at(-1)![0];
+  const ref = props.ref;
+  if (typeof ref !== "function") throw new Error("Expected callback ref");
+  const cleanup = ref({ assureFocusedInputVisible: assure } as never);
+  const handler = jest.mocked(useKeyboardHandler).mock.calls.at(-1)![0];
+  const event = { height: 335, progress: 1, duration: 250, target: 1 };
+  await act(() => handler.onStart?.(event));
+  expect(assure).not.toHaveBeenCalled();
+  await act(() => handler.onEnd?.(event));
+  expect(assure).toHaveBeenCalledTimes(1);
+  await act(() => handler.onStart?.({ ...event, target: 2, duration: 0 }));
+  await act(() => handler.onEnd?.({ ...event, target: 2, duration: 0 }));
+  expect(assure).toHaveBeenCalledTimes(1);
+  await act(() => handler.onStart?.({ ...event, height: 0 }));
+  await act(() => handler.onEnd?.({ ...event, height: 0 }));
+  expect(assure).toHaveBeenCalledTimes(1);
+  await act(() => handler.onStart?.(event));
+  await act(() => handler.onEnd?.(event));
+  expect(assure).toHaveBeenCalledTimes(2);
+  if (typeof cleanup === "function") cleanup();
 });

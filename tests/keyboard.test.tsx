@@ -42,6 +42,7 @@ test.each([
       );
       const handler = jest.mocked(useKeyboardHandler).mock.calls.at(-1)![0];
       const style = () => styles.mock.calls.at(-1)![0]();
+      animation.height.value = -335;
       await act(() =>
         handler.onStart?.({
           height: 335,
@@ -53,20 +54,36 @@ test.each([
       expect(screen.getByTestId("resizing").props.children).toBe(
         String(content <= 509),
       );
-      animation.height.value = -167;
+      expect(style().height).toBe(844);
+      handler.onMove?.({
+        height: 167,
+        progress: 0.5,
+        duration: 250,
+        target: 0,
+      });
       expect(style()).toMatchObject({ flex: 0, height: moving });
-      animation.height.value = -335;
+      handler.onMove?.({ height: 335, progress: 1, duration: 250, target: 0 });
       expect(style()).toMatchObject({ flex: 0, height: open });
       // Each animation frame follows the keyboard without reversing direction.
       const frames = [0, 20, 80, 167, 260, 335];
       const opening = frames.map((height) => {
-        animation.height.value = -height;
+        handler.onMove?.({
+          height,
+          progress: height / 335,
+          duration: 250,
+          target: 0,
+        });
         return Number(style().height);
       });
       expect(opening).toEqual([...opening].sort((a, b) => b - a));
       handler.onStart?.({ height: 0, progress: 0, duration: 250, target: 0 });
       const closing = [...frames].reverse().map((height) => {
-        animation.height.value = -height;
+        handler.onMove?.({
+          height,
+          progress: height / 335,
+          duration: 250,
+          target: 0,
+        });
         return Number(style().height);
       });
       expect(closing).toEqual([...closing].sort((a, b) => a - b));
@@ -115,7 +132,7 @@ test("switching focused inputs smooths a transient keyboard-height change withou
     await act(() =>
       handler.onStart?.({ height: 335, progress: 1, duration: 250, target: 1 }),
     );
-    animation.height.value = -335;
+    handler.onMove?.({ height: 335, progress: 1, duration: 250, target: 1 });
     await act(() => react(prepare(), 0));
     await act(() =>
       handler.onEnd?.({ height: 335, progress: 1, duration: 250, target: 1 }),
@@ -125,18 +142,18 @@ test("switching focused inputs smooths a transient keyboard-height change withou
     await act(() =>
       handler.onStart?.({ height: 335, progress: 1, duration: 0, target: 2 }),
     );
-    animation.height.value = -292;
+    handler.onMove?.({ height: 292, progress: 0.87, duration: 0, target: 2 });
     await act(() => react(prepare(), 335));
     expect(style().height).toBe(509);
     expect(screen.getByTestId("resizing").props.children).toBe("true");
-    animation.height.value = -335;
+    handler.onMove?.({ height: 335, progress: 1, duration: 0, target: 2 });
     await act(() => react(prepare(), 292));
     const completion = timing.mock.calls.at(-1)?.[2];
     await act(() => completion?.(true));
     await act(() =>
       handler.onStart?.({ height: 0, progress: 0, duration: 250, target: 2 }),
     );
-    animation.height.value = -167;
+    handler.onMove?.({ height: 167, progress: 0.5, duration: 250, target: 2 });
     expect(style().height).toBe(677);
     animation.height.value = 0;
     await act(() =>

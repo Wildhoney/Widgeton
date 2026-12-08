@@ -7,7 +7,6 @@ import {
   useState,
 } from "react";
 import { View, StyleSheet, useWindowDimensions } from "react-native";
-import { useSharedValue } from "react-native-reanimated";
 import type { ContentMetrics, ScreenProps, Widget } from "../../types";
 import {
   contentSpacing,
@@ -16,9 +15,10 @@ import {
   ResizeContext,
 } from "../../utils";
 import { renderKeyboardScroller } from "../scroller/utils";
-import { InsetEdge } from "../inset-edge";
-import { WidgetList } from "../widget-list";
+import { InsetEdge } from "../edge";
+import { WidgetList } from "../list";
 
+/** Combines the virtualized widget list, measured natural content, and normal-flow safe-area header and footer. */
 export function Screen<T extends Widget>({
   native,
   geometry,
@@ -38,11 +38,7 @@ export function Screen<T extends Widget>({
 }: ScreenProps<T>) {
   const window = useWindowDimensions();
   const resizing = useContext(ResizeContext);
-  const footerShift = useSharedValue(0);
   const [bottomGap, setBottomGap] = useState(0);
-  const flexFooter =
-    (StyleSheet.flatten(props.ListFooterComponentStyle)?.flexGrow ?? 0) > 0;
-  const preserveFooter = !native && flexFooter && !resizing;
   const metrics = useRef<ContentMetrics>({ header: 0, footer: 0, native: 0 });
   const { padding, gap, minimum } = contentSpacing(props);
   const reportHeight = useCallback(() => {
@@ -71,17 +67,8 @@ export function Screen<T extends Widget>({
       bottomOffset: offset,
       extraKeyboardSpace: -Math.max(geometry.bottom, bottomGap),
       scrollRef: keyboardRef,
-      footerShift: preserveFooter ? footerShift : undefined,
     }),
-    [
-      resizing,
-      offset,
-      geometry.bottom,
-      bottomGap,
-      keyboardRef,
-      preserveFooter,
-      footerShift,
-    ],
+    [resizing, offset, geometry.bottom, bottomGap, keyboardRef],
   );
   return (
     <ScrollSettings.Provider value={settings}>
@@ -131,7 +118,6 @@ export function Screen<T extends Widget>({
                 edge="bottom"
                 inset={geometry.bottom}
                 slot={ListFooterComponent}
-                footerShift={preserveFooter ? footerShift : undefined}
                 onHeight={(height) => {
                   metrics.current.footer = height;
                   reportHeight();
@@ -145,4 +131,5 @@ export function Screen<T extends Widget>({
     </ScrollSettings.Provider>
   );
 }
+/** Shared flex styles that let content participate in native layout without absolute positioning. */
 const styles = StyleSheet.create({ fill: { flex: 1 } });

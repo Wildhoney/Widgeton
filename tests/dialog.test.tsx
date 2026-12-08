@@ -1,13 +1,21 @@
-import { observedList } from "./legend-list";
+import type { ThresholdInfo } from "../src/types";
+import { observedList, observedListRef } from "./legend-list";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createRef } from "react";
-import { StyleSheet, Text } from "react-native";
+import { Platform, StyleSheet, Text } from "react-native";
+import {
+  useFocusedInputHandler,
+  useReanimatedFocusedInput,
+} from "react-native-keyboard-controller";
+import { useAnimatedReaction } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TrueSheet } from "@lodev09/react-native-true-sheet/mock";
 import {
   Surface,
   Dialog,
+  Mode,
+  useSurface,
   type Handlers,
-  type ThresholdInfo,
   type Widget,
 } from "../src";
 
@@ -18,6 +26,129 @@ const listProps = {
   estimatedItemSize: 100,
   showImmediately: true,
 };
+
+test("an open dialog updates safe-area protection and scroll alignment without replacing its list or the main handler", async () => {
+  const handler = createRef<Handlers<TextWidget>>();
+  const insets = jest.mocked(useSafeAreaInsets);
+  const originalInsets = insets.getMockImplementation()!;
+  let dialog: Handlers<TextWidget> | undefined;
+  function Probe() {
+    dialog = useSurface<TextWidget>();
+    return <Text>Dialog input</Text>;
+  }
+  const widgets: TextWidget[] = [
+    { id: "input", type: "text", props: { text: "Dialog input" } },
+  ];
+  const content = (mode: Mode) => (
+    <Surface handler={handler} widgets={[]} render={renderText} {...listProps}>
+      <Dialog
+        id="contact"
+        handler={handler}
+        widgets={widgets}
+        render={() => <Probe />}
+        mode={mode}
+        {...listProps}
+      />
+    </Surface>
+  );
+  insets.mockReturnValue({ top: 54, bottom: 34, left: 0, right: 0 });
+  try {
+    const view = await render(content(Mode.Underlay));
+    let opening: Promise<void> | undefined;
+    await act(() => {
+      opening = handler.current?.dialog.open("contact");
+    });
+    await opening;
+    const controller = handler.current;
+    const list = observedListRef(widgets);
+    const scroll = jest.spyOn(list, "scrollToKey").mockResolvedValue();
+    const sheet = Object.values(TrueSheet.instances)[0]!;
+    for (const [mode, bottom] of [
+      [Mode.Underlay, 34],
+      [Mode.Contained, 16],
+      [Mode.Edge, 48],
+      [Mode.Underlay, 0],
+    ] as const) {
+      insets.mockReturnValue({ top: 54, bottom, left: 0, right: 0 });
+      await view.rerender(content(mode));
+      const protectedBottom = mode === Mode.Edge ? 0 : bottom;
+      expect(sheet.props.insetAdjustment).toBe(
+        mode === Mode.Edge ? "never" : "automatic",
+      );
+      expect(
+        screen.getAllByTestId("widgeton-safe-top").at(-1)?.props.style.height,
+      ).toBe(0);
+      expect(
+        screen.getAllByTestId("widgeton-safe-bottom").at(-1)?.props.style
+          .height,
+      ).toBe(protectedBottom);
+      expect(observedList(widgets).props.renderScrollComponent).toBeUndefined();
+      expect(observedListRef(widgets)).toBe(list);
+      expect(handler.current).toBe(controller);
+      for (const [position, viewPosition, viewOffset] of [
+        ["top", 0, 0],
+        ["center", 0.5, -protectedBottom / 2],
+        ["bottom", 1, -protectedBottom],
+        [100, 0, 100],
+      ] as const) {
+        await dialog?.scroll("input", position);
+        expect(scroll).toHaveBeenLastCalledWith({
+          key: "string:input",
+          viewPosition,
+          viewOffset: viewOffset || 0,
+          animated: true,
+        });
+      }
+    }
+    expect(sheet.present).toHaveBeenCalledTimes(1);
+  } finally {
+    insets.mockImplementation(originalInsets);
+  }
+});
+
+test.each([
+  ["ios", 32],
+  ["android", 42],
+] as const)(
+  "%s dialogs keep the full input above the keyboard and clear stale caret spacing",
+  async (platform, expected) => {
+    const os = jest.replaceProperty(Platform, "OS", platform);
+    const { input } = useReanimatedFocusedInput();
+    const original = input.value;
+    input.value = { ...original!, layout: { ...original!.layout, height: 44 } };
+    try {
+      await render(
+        <Surface widgets={[]} render={renderText} {...listProps}>
+          <Dialog id="contact" widgets={[]} render={renderText} offset={16} />
+        </Surface>,
+      );
+      const selection = jest
+        .mocked(useFocusedInputHandler)
+        .mock.calls.at(-1)![0];
+      selection.onSelectionChange?.({
+        target: original!.target,
+        selection: {
+          start: { x: 0, y: 8, position: 0 },
+          end: { x: 0, y: 28, position: 0 },
+        },
+      });
+      const [prepare, react] = jest
+        .mocked(useAnimatedReaction)
+        .mock.calls.at(-1)!;
+      await act(() => react(prepare(), null));
+      const sheet = Object.values(TrueSheet.instances)[0]!;
+      expect(sheet.props.scrollableOptions?.keyboardScrollOffset).toBe(
+        expected,
+      );
+      input.value = { ...input.value!, target: original!.target + 1 };
+      await act(() => react(prepare(), expected - 16));
+      expect(sheet.props.scrollableOptions?.keyboardScrollOffset).toBe(16);
+    } finally {
+      input.value = original;
+      os.restore();
+    }
+  },
+);
 
 test("Surface accepts a list-level threshold callback even without widget data", async () => {
   const widgets: TextWidget[] = [];

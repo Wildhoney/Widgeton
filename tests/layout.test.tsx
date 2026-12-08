@@ -33,7 +33,7 @@ test("a flexible list footer does not count its empty space as content height", 
       <Surface
         widgets={widgets}
         render={renderText}
-        mode={Mode.None}
+        mode={Mode.Edge}
         contentContainerStyle={{ flexGrow: 1 }}
         ListFooterComponent={<Text>Submit</Text>}
         ListFooterComponentStyle={{ flexGrow: 1, justifyContent: "flex-end" }}
@@ -93,7 +93,7 @@ test("handler resolves stable IDs and offsets on its own list", async () => {
       handler={handler}
       widgets={widgets}
       render={renderText}
-      mode={Mode.None}
+      mode={Mode.Edge}
       {...listProps}
     />,
   );
@@ -264,7 +264,7 @@ test("a failed page request reports its widget ID and permits a retry", async ()
   expect(load).toHaveBeenCalledTimes(count + 1);
 });
 
-test("all scroll alignments respect the keyboard independently of Mode.None", async () => {
+test("all scroll alignments respect the keyboard independently of Mode.Edge", async () => {
   const { useKeyboardState } = jest.requireMock(
     "react-native-keyboard-controller",
   ) as typeof import("react-native-keyboard-controller");
@@ -281,7 +281,7 @@ test("all scroll alignments respect the keyboard independently of Mode.None", as
         handler={handler}
         widgets={widgets}
         render={renderText}
-        mode={Mode.None}
+        mode={Mode.Edge}
         {...listProps}
       />,
     );

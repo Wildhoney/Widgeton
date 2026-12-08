@@ -30,7 +30,7 @@ import { FormActions } from "../form-actions";
 export function App(): ReactElement {
   const handler = useHandler<Widgets>();
   const [mode, setMode] = useState<FormMode>("signin");
-  const [layoutMode, setLayoutMode] = useState(Mode.Scroll);
+  const [layoutMode, setLayoutMode] = useState(Mode.Underlay);
   const [values, setValues] = useState<Values>(emptyValues);
   const [errors, setErrors] = useState<Errors>({});
   const [message, setMessage] = useState("");

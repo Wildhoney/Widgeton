@@ -1,3 +1,4 @@
+import { scheduleOnRN } from "react-native-worklets";
 import { useEffect, useRef, useState } from "react";
 import { View, useWindowDimensions } from "react-native";
 import Animated, {
@@ -5,21 +6,15 @@ import Animated, {
   useSharedValue,
   useAnimatedReaction,
   withTiming,
-  runOnJS,
 } from "react-native-reanimated";
 import {
   useKeyboardHandler,
-  useReanimatedKeyboardAnimation,
   KeyboardController,
 } from "react-native-keyboard-controller";
 import type { MeasuredTarget, ViewportProps, ViewInstance } from "../../types";
-import {
-  KeyboardHeightContext,
-  keyboardOverlap,
-  ResizeContext,
-  shouldResize,
-} from "../../utils";
+import { keyboardOverlap, ResizeContext, shouldResize } from "../../utils";
 
+/** Animates short-content height using native keyboard movement frames; preserves long-content dimensions. */
 export function Viewport({ children, contentHeight, style }: ViewportProps) {
   const host = useRef<ViewInstance>(null);
   const [frame, setFrame] = useState<MeasuredTarget>({ y: 0, height: 0 });
@@ -31,7 +26,7 @@ export function Viewport({ children, contentHeight, style }: ViewportProps) {
   const content = useSharedValue(contentHeight);
   const destination = useSharedValue(keyboardHeight);
   const window = useWindowDimensions();
-  const animation = useReanimatedKeyboardAnimation();
+  const animationHeight = useSharedValue(keyboardHeight);
   const displayedHeight = useSharedValue(keyboardHeight);
   const changing = useSharedValue(false);
   const target = useSharedValue(KeyboardController.state().target);
@@ -44,7 +39,7 @@ export function Viewport({ children, contentHeight, style }: ViewportProps) {
     keyboardOverlap(frame.height, frame.y, window.height, keyboardHeight),
   );
   useAnimatedReaction(
-    () => Math.abs(animation.height.value),
+    () => animationHeight.value,
     (height) => {
       if (changing.value) {
         displayedHeight.value = withTiming(
@@ -54,7 +49,7 @@ export function Viewport({ children, contentHeight, style }: ViewportProps) {
             if (finished) {
               changing.value = false;
               destination.value = height;
-              runOnJS(setKeyboardHeight)(height);
+              scheduleOnRN(setKeyboardHeight, height);
             }
           },
         );
@@ -65,7 +60,7 @@ export function Viewport({ children, contentHeight, style }: ViewportProps) {
     {
       onStart(event) {
         "worklet";
-        const visible = Math.abs(animation.height.value) > 0;
+        const visible = animationHeight.value > 0;
         const focusChanged =
           target.value >= 0 &&
           event.target >= 0 &&
@@ -79,11 +74,20 @@ export function Viewport({ children, contentHeight, style }: ViewportProps) {
         if (event.target >= 0) target.value = event.target;
         if (!changing.value && event.height > 0) {
           destination.value = event.height;
-          runOnJS(setKeyboardHeight)(event.height);
+          scheduleOnRN(setKeyboardHeight, event.height);
         }
+      },
+      onMove(event) {
+        "worklet";
+        animationHeight.value = event.height;
+      },
+      onInteractive(event) {
+        "worklet";
+        animationHeight.value = event.height;
       },
       onEnd(event) {
         "worklet";
+        animationHeight.value = event.height;
         if (changing.value) {
           displayedHeight.value = withTiming(
             event.height,
@@ -92,13 +96,13 @@ export function Viewport({ children, contentHeight, style }: ViewportProps) {
               if (finished) {
                 changing.value = false;
                 destination.value = event.height;
-                runOnJS(setKeyboardHeight)(event.height);
+                scheduleOnRN(setKeyboardHeight, event.height);
               }
             },
           );
         } else {
           destination.value = event.height;
-          runOnJS(setKeyboardHeight)(event.height);
+          scheduleOnRN(setKeyboardHeight, event.height);
         }
       },
     },
@@ -110,7 +114,7 @@ export function Viewport({ children, contentHeight, style }: ViewportProps) {
       frameHeight.value,
       top.value,
       window.height,
-      changing.value ? displayedHeight.value : Math.abs(animation.height.value),
+      changing.value ? displayedHeight.value : animationHeight.value,
     );
     const targetOverlap = keyboardOverlap(
       frameHeight.value,
@@ -140,11 +144,9 @@ export function Viewport({ children, contentHeight, style }: ViewportProps) {
       }}
     >
       <Animated.View testID="widgeton-keyboard-viewport" style={animatedStyle}>
-        <KeyboardHeightContext.Provider value={displayedHeight}>
-          <ResizeContext.Provider value={resizing}>
-            {children}
-          </ResizeContext.Provider>
-        </KeyboardHeightContext.Provider>
+        <ResizeContext.Provider value={resizing}>
+          {children}
+        </ResizeContext.Provider>
       </Animated.View>
     </View>
   );

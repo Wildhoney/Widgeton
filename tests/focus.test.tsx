@@ -26,19 +26,19 @@ test("inset changes refresh retained input geometry without remeasuring ordinary
   const renderInput = () => <Text>Email</Text>;
   try {
     const view = await render(
-      <Surface widgets={widgets} render={renderInput} mode={Mode.Offset} />,
+      <Surface widgets={widgets} render={renderInput} mode={Mode.Contained} />,
     );
     expect(update).toHaveBeenCalledTimes(1);
     await view.rerender(
       <Surface
         widgets={[...widgets]}
         render={renderInput}
-        mode={Mode.Offset}
+        mode={Mode.Contained}
       />,
     );
     expect(update).toHaveBeenCalledTimes(1);
     await view.rerender(
-      <Surface widgets={widgets} render={renderInput} mode={Mode.None} />,
+      <Surface widgets={widgets} render={renderInput} mode={Mode.Edge} />,
     );
     expect(update).toHaveBeenCalledTimes(2);
   } finally {
@@ -62,7 +62,7 @@ test("validation can reveal a nested target without focus, or focus it explicitl
       handler={layout}
       widgets={widgets}
       render={() => <Input />}
-      mode={Mode.None}
+      mode={Mode.Edge}
       showImmediately
       estimatedListSize={{ width: 400, height: 600 }}
       estimatedItemSize={100}

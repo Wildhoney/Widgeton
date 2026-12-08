@@ -1,17 +1,13 @@
 import { isValidElement } from "react";
 import { View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import type { InsetEdgeProps } from "../../types";
+/** Renders a list header or footer in normal flow with its live safe-area spacer and optional height measurement. */
 export function InsetEdge({
   edge,
   inset,
   slot: Slot,
   onHeight,
-  footerShift,
 }: InsetEdgeProps) {
-  const keyboardStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: footerShift?.value ?? 0 }],
-  }));
   const content = isValidElement(Slot) ? Slot : Slot ? <Slot /> : null;
   const spacer = (
     <View
@@ -32,18 +28,11 @@ export function InsetEdge({
         {spacer}
       </>
     );
-  const measured = onHeight ? (
+  return onHeight ? (
     <View onLayout={(event) => onHeight(event.nativeEvent.layout.height)}>
       {children}
     </View>
   ) : (
     children
-  );
-  return edge === "bottom" && footerShift ? (
-    <Animated.View testID="widgeton-keyboard-footer" style={keyboardStyle}>
-      {measured}
-    </Animated.View>
-  ) : (
-    measured
   );
 }

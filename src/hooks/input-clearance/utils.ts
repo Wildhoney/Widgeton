@@ -1,16 +1,14 @@
+import { scheduleOnRN } from "react-native-worklets";
 import { useState } from "react";
 import { Platform } from "react-native";
 import {
   useFocusedInputHandler,
   useReanimatedFocusedInput,
 } from "react-native-keyboard-controller";
-import {
-  runOnJS,
-  useAnimatedReaction,
-  useSharedValue,
-} from "react-native-reanimated";
+import { useAnimatedReaction, useSharedValue } from "react-native-reanimated";
 import type { CaretPosition } from "../../types";
 import { caretClearance } from "../../utils";
+/** Tracks caret-to-input clearance so the full input sits above the keyboard rather than only its caret. */
 export function useInputClearance(native = false) {
   const nativeAndroid = native && Platform.OS === "android";
   const { input } = useReanimatedFocusedInput();
@@ -39,7 +37,7 @@ export function useInputClearance(native = false) {
         : 0;
     },
     (next, previous) => {
-      if (next !== previous) runOnJS(setClearance)(next);
+      if (next !== previous) scheduleOnRN(setClearance, next);
     },
   );
   return clearance;

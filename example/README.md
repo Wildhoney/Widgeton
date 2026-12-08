@@ -6,4 +6,4 @@ One page switches between a short **Sign in** form and a long **Register** form.
 
 **Contact us** opens a native drawer with a short Enquiry form. Switch to Complaint for a longer form that scrolls; changing its JSX props updates the widgets without reopening the drawer or losing your entries. Both forms include validation and a flexible submit button. This is a local demo; nothing is sent.
 
-**Settings** switches the safe-area mode between None, Scroll, and Offset on the same page.
+**Settings** switches the safe-area mode between Edge, Underlay, and Contained on the same page.

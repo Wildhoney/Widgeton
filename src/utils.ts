@@ -1,14 +1,11 @@
 import { createContext, useContext, useLayoutEffect, useRef } from "react";
-import { useRoute, type RouteProp } from "@react-navigation/native";
 import { StyleSheet } from "react-native";
-import type { SharedValue } from "react-native-reanimated";
 import { Mode } from "./types";
 import type {
   DialogRegistry,
   DialogControls,
   Handlers,
   NativeTarget,
-  RouteParams,
   SafeGeometry,
   ScrollPosition,
   ScrollSettingsValue,
@@ -25,24 +22,30 @@ import type {
   WidgetListProps,
 } from "./types";
 
+/** Shares the renderer without embedding JSX or render closures in widget data. */
 export const RendererContext = createContext<unknown>(null);
+/** Owns native input and validation targets for the nearest surface. */
 export const TargetContext = createContext<TargetRegistry | null>(null);
+/** Exposes the nearest surface controller to rendered widgets. */
 export const SurfaceContext = createContext<unknown>(null);
+/** Marks an existing Widgeton provider environment to avoid redundant native providers. */
 export const EnvironmentContext = createContext(false);
+/** Shares the parent surface dialog registry with declarative dialog children. */
 export const DialogContext = createContext<DialogRegistry | null>(null);
+/** Indicates that short content is being resized above the keyboard instead of scrolled. */
 export const ResizeContext = createContext(false);
-export const KeyboardHeightContext = createContext<SharedValue<number> | null>(
-  null,
-);
+/** Passes keyboard settings into the stable LegendList scroll-component factory. */
 export const ScrollSettings = createContext<ScrollSettingsValue>({
   enabled: true,
   bottomOffset: 0,
   extraKeyboardSpace: 0,
   scrollRef: undefined,
 });
+/** Creates a nullable surface handler ref without requiring an initial argument. */
 export function useHandler<T extends Widget = Widget>() {
   return useRef<Handlers<T>>(null);
 }
+/** Resolves numeric vertical padding, row gaps, and minimum content height from user list styles. */
 export function contentSpacing(
   props: Pick<
     WidgetListProps,
@@ -66,6 +69,7 @@ export function contentSpacing(
     minimum: number(inner.minHeight),
   };
 }
+/** Calculates natural content height from row measurements and user spacing, excluding keyboard and flex filler. */
 export function naturalContentHeight(
   state: ListState | undefined,
   metrics: ContentMetrics,
@@ -91,26 +95,27 @@ export function naturalContentHeight(
     0,
   );
 }
+/** Returns the nearest surface handler for use inside rendered widgets. Throws outside a Surface. */
 export function useSurface<T extends Widget = Widget>() {
   const layout = useContext(SurfaceContext) as Handlers<T> | null;
   if (!layout)
     throw new Error("useSurface must be used inside Surface widgets.");
   return layout;
 }
-export function useSurfaceRoute() {
-  return useRoute<RouteProp<Record<string, RouteParams | undefined>>>();
-}
+/** Reads the nearest typed widget renderer. Throws when a row has no surface renderer. */
 export function useWidgetRenderer<T extends Widget>() {
   const render = useContext(RendererContext);
   if (typeof render !== "function")
     throw new Error("Widget rows need a Surface renderer.");
   return render as WidgetRenderer<T>;
 }
+/** Reads the surface-owned dialog registry. Throws when Dialog is mounted outside a Surface. */
 export function useDialogs() {
   const registry = useContext(DialogContext);
   if (!registry) throw new Error("Dialog must be mounted under Surface.");
   return registry;
 }
+/** Creates a serialized dialog registry that rejects duplicate ids and prevents simultaneous drawers. */
 export function createDialogRegistry(handler: unknown): DialogRegistry {
   const entries = new Map<WidgetId, DialogControls>();
   let active: DialogControls | undefined;
@@ -166,12 +171,15 @@ export function createDialogRegistry(handler: unknown): DialogRegistry {
     },
   };
 }
+/** Builds a type-prefixed identity so numeric and string ids cannot collide in LegendList. */
 export function widgetKey(widget: Widget) {
   return `${typeof widget.id}:${String(widget.id)}`;
 }
+/** Groups rows by widget type for LegendList measurement and rendering optimizations. */
 export function widgetType(widget: Widget) {
   return String(widget.type);
 }
+/** Validates unique widget ids and discovers widget-level pagination callbacks. */
 export function inspectWidgets<T extends Widget>(
   widgets: readonly T[],
 ): WidgetInventory<T> {
@@ -190,16 +198,22 @@ export function inspectWidgets<T extends Widget>(
   }
   return { loaders, lastLoader };
 }
+/** Allocates live safe-area insets for the selected mode, leaving native sheets in charge of their top inset. */
 export function safeGeometry(
   mode: Mode,
-  insets: { top: number; bottom: number },
+  insets: {
+    /** Live top system safe-area inset in points. */
+    top: number;
+    /** Live bottom safe-area space after the final list item. */
+    bottom: number;
+  },
   native = false,
 ): SafeGeometry {
-  if (mode === Mode.None)
+  if (mode === Mode.Edge)
     return { viewport: 0, content: 0, bottom: 0, scroll: 0 };
   if (native)
     return { viewport: 0, content: 0, bottom: insets.bottom, scroll: 0 };
-  const fixed = Boolean(mode & Mode.Offset);
+  const fixed = Boolean(mode & Mode.Contained);
   return {
     viewport: fixed ? insets.top : 0,
     content: fixed ? 0 : insets.top,
@@ -207,6 +221,7 @@ export function safeGeometry(
     scroll: fixed ? 0 : insets.top,
   };
 }
+/** Converts a requested alignment into LegendList positioning while respecting visible safe-area boundaries. */
 export function scrollAlignment(
   position: ScrollPosition,
   geometry: SafeGeometry,
@@ -222,6 +237,7 @@ export function scrollAlignment(
       (typeof position === "number" ? position : 0),
   };
 }
+/** Calculates how much of a measured viewport is covered by the keyboard. Runs on the UI runtime. */
 export function keyboardOverlap(
   height: number,
   top: number,
@@ -234,14 +250,17 @@ export function keyboardOverlap(
     Math.min(height, top + height - (windowHeight - keyboard)),
   );
 }
+/** Returns the space below the caret needed to reveal the entire focused input, including multiline fields. */
 export function caretClearance(height: number, caret: number) {
   "worklet";
   return Math.max(0, height - Math.max(0, caret));
 }
+/** Resizes only when natural content fits in the viewport remaining above the keyboard. */
 export function shouldResize(content: number, height: number, overlap: number) {
   "worklet";
   return height > 0 && content + overlap <= height;
 }
+/** Measures native screen-space geometry and rejects if the native callback does not arrive within one second. */
 export function measure(target: NativeTarget) {
   return new Promise<MeasuredTarget>((resolve, reject) => {
     const timer = setTimeout(
@@ -254,10 +273,12 @@ export function measure(target: NativeTarget) {
     });
   });
 }
+/** Waits one animation frame so newly mounted or focused native targets can settle before measurement. */
 export function nextFrame() {
   return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 }
 
+/** Registers a mounted native target for handler focus and reveal calls, removing it on unmount. */
 export function useWidgetTarget(id: WidgetId, target: TargetRef) {
   const targets = useContext(TargetContext);
   useLayoutEffect(() => {

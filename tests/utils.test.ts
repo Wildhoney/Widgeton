@@ -57,10 +57,10 @@ test("intrinsic height uses public measurements and retains minimum content heig
 });
 
 test.each([
-  [Mode.None, 0, 0, 0],
-  [Mode.Scroll, 0, 47, 34],
-  [Mode.Offset, 47, 0, 34],
-  [Mode.Scroll | Mode.Offset, 47, 0, 34],
+  [Mode.Edge, 0, 0, 0],
+  [Mode.Underlay, 0, 47, 34],
+  [Mode.Contained, 47, 0, 34],
+  [Mode.Underlay | Mode.Contained, 47, 0, 34],
 ])(
   "safe mode %s composes top and bottom geometry",
   (safe, viewport, content, bottom) => {
@@ -75,17 +75,17 @@ test.each([
 
 test("Android live bottom inset changes are respected without mode assumptions", () => {
   for (const bottom of [48, 24, 0, 16]) {
-    expect(safeGeometry(Mode.Scroll, { top: 0, bottom }).bottom).toBe(bottom);
-    expect(safeGeometry(Mode.None, { top: 47, bottom }).bottom).toBe(0);
-    expect(safeGeometry(Mode.Scroll, { top: 47, bottom }, true)).toEqual({
+    expect(safeGeometry(Mode.Underlay, { top: 0, bottom }).bottom).toBe(bottom);
+    expect(safeGeometry(Mode.Edge, { top: 47, bottom }).bottom).toBe(0);
+    expect(safeGeometry(Mode.Underlay, { top: 47, bottom }, true)).toEqual({
       viewport: 0,
       content: 0,
       bottom,
       scroll: 0,
     });
-    expect(safeGeometry(Mode.None, { top: 47, bottom }, true).bottom).toBe(0);
+    expect(safeGeometry(Mode.Edge, { top: 47, bottom }, true).bottom).toBe(0);
   }
-  expect(safeGeometry(Mode.Offset, { top: 47, bottom: 34 }, true)).toEqual({
+  expect(safeGeometry(Mode.Contained, { top: 47, bottom: 34 }, true)).toEqual({
     viewport: 0,
     content: 0,
     bottom: 34,
@@ -94,7 +94,7 @@ test("Android live bottom inset changes are respected without mode assumptions",
 });
 
 test("scroll alignment accounts for safe space and caller offsets", () => {
-  const geometry = safeGeometry(Mode.Scroll, { top: 47, bottom: 34 });
+  const geometry = safeGeometry(Mode.Underlay, { top: 47, bottom: 34 });
   expect(scrollAlignment("top", geometry)).toEqual({
     viewPosition: 0,
     viewOffset: 47,

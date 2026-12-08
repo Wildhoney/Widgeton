@@ -179,8 +179,8 @@ export const settings = [
     id: "none",
     type: Type.Setting,
     props: {
-      mode: Mode.None,
-      title: "None",
+      mode: Mode.Edge,
+      title: "Edge",
       description: "Edge-to-edge, with no safe-area padding.",
     },
   },
@@ -188,8 +188,8 @@ export const settings = [
     id: "scroll",
     type: Type.Setting,
     props: {
-      mode: Mode.Scroll,
-      title: "Scroll",
+      mode: Mode.Underlay,
+      title: "Underlay",
       description: "Start inside the safe area, then scroll behind it.",
     },
   },
@@ -197,8 +197,8 @@ export const settings = [
     id: "offset",
     type: Type.Setting,
     props: {
-      mode: Mode.Offset,
-      title: "Offset",
+      mode: Mode.Contained,
+      title: "Contained",
       description: "Keep content below the top safe area.",
     },
   },

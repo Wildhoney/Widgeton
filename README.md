@@ -55,7 +55,7 @@ function Screen(): ReactElement {
       handler={handler}
       widgets={widgets}
       render={render}
-      mode={Mode.Scroll}
+      mode={Mode.Underlay}
       offset={16}
       threshold={0.5}
       onThreshold={comments.hasMore ? comments.loadNextPage : undefined}
@@ -85,6 +85,8 @@ function Screen(): ReactElement {
 Widgets can also define `onThreshold`; a list-level callback takes priority. Nested `Dialog` components use the same list props. Give each an enum id and the shared handler, then call `handler.current?.dialog.open(Id.Comments)`. Only one drawer opens at a time; changing its props updates the content.
 
 Return your own components from `render`; they can use hooks. `useSurface<Widgets>()` exposes the same controls as `handler.current`, including `scroll`, `focus`, and `dialog.open` / `dialog.close`.
+
+`Mode.Edge` disables safe-area padding. `Mode.Underlay` starts inside the safe area and scrolls behind the top bar. `Mode.Contained` keeps content below it.
 
 `offset` sets the space between the focused input and keyboard when scrolling is needed; it defaults to `0`.
 

@@ -1,4 +1,4 @@
-import type { WidgetRenderer } from "widgeton";
+import type { ReactElement } from "react";
 import { createElement } from "react";
 import { Type, type Widgets } from "../types";
 import { FormHeader } from "../components/form-header";
@@ -9,7 +9,7 @@ import { ContactType } from "../components/contact-type";
 import { ContactField } from "../components/contact-field";
 import { DialogClose } from "../components/dialog-close";
 import { Setting } from "../components/setting";
-export const render: WidgetRenderer<Widgets> = (item) => {
+export function render(item: Widgets): ReactElement {
   switch (item.type) {
     case Type.Header:
       return createElement(FormHeader);
@@ -28,4 +28,4 @@ export const render: WidgetRenderer<Widgets> = (item) => {
     case Type.DialogClose:
       return createElement(DialogClose);
   }
-};
+}

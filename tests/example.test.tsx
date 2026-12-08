@@ -168,17 +168,19 @@ test("settings change the safe-area mode while keeping the same main list", asyn
     nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 800 } },
   });
   expect(observedList(settings).props.data).toBe(settings);
-  await fireEvent.press(screen.getByRole("radio", { name: "None" }));
+  await fireEvent.press(screen.getByRole("radio", { name: Mode[Mode.Edge] }));
   expect(
-    screen.getByRole("radio", { name: "None" }).props.accessibilityState
-      .checked,
+    screen.getByRole("radio", { name: Mode[Mode.Edge] }).props
+      .accessibilityState.checked,
   ).toBe(true);
   expect(
     screen.getAllByTestId("widgeton-safe-top")[0]?.props.style.height,
   ).toBe(0);
-  await fireEvent.press(screen.getByRole("radio", { name: "Offset" }));
+  await fireEvent.press(
+    screen.getByRole("radio", { name: Mode[Mode.Contained] }),
+  );
   expect(
-    screen.getByRole("radio", { name: Mode[Mode.Offset] }).props
+    screen.getByRole("radio", { name: Mode[Mode.Contained] }).props
       .accessibilityState.checked,
   ).toBe(true);
   expect(observedListRef(forms.signin)).toBe(list);
