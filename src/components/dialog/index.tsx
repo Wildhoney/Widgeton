@@ -33,6 +33,9 @@ export function Dialog<T extends Widget>({
     onScrollBeginDrag: props.onScrollBeginDrag,
     onScrollEndDrag: props.onScrollEndDrag,
     onMomentumScrollEnd: props.onMomentumScrollEnd,
+    onFocusCapture: props.onFocusCapture,
+    onBlurCapture: props.onBlurCapture,
+    onTouchStartCapture: props.onTouchStartCapture,
   });
   const pending = useRef<PendingDialog | null>(null);
   const restingDetent = useRef(0);
@@ -167,6 +170,9 @@ export function Dialog<T extends Widget>({
           onScrollBeginDrag={scroll.onScrollBeginDrag}
           onScrollEndDrag={scroll.onScrollEndDrag}
           onMomentumScrollEnd={scroll.onMomentumScrollEnd}
+          onFocusCapture={scroll.onFocusCapture}
+          onBlurCapture={scroll.onBlurCapture}
+          onTouchStartCapture={scroll.onTouchStartCapture}
           mode={mode}
           offset={offset}
           native

@@ -317,6 +317,9 @@ export type DialogScrollOptions = Pick<
   | "onScrollBeginDrag"
   | "onScrollEndDrag"
   | "onMomentumScrollEnd"
+  | "onFocusCapture"
+  | "onBlurCapture"
+  | "onTouchStartCapture"
   | "horizontal"
 > & {
   /** Active dialog list. */

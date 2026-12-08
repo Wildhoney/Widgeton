@@ -1,10 +1,14 @@
 import { useMemo, useRef } from "react";
+import { TextInput } from "react-native";
 import { KeyboardController } from "react-native-keyboard-controller";
 import type { DialogScrollOptions, DialogScrollSession } from "../../types";
 
 /** Restores keyboard-driven scrolling unless a native drag gives scroll ownership to the user. */
 export function useDialogScroll(options: DialogScrollOptions) {
   const position = useRef(0);
+  const focusedPosition = useRef<number | null>(null);
+  const focusedTarget =
+    useRef<ReturnType<typeof TextInput.State.currentlyFocusedInput>>(null);
   const session = useRef<DialogScrollSession | null>(null);
   const latest = useRef(options);
   latest.current = options;
@@ -12,7 +16,12 @@ export function useDialogScroll(options: DialogScrollOptions) {
     () => ({
       begin() {
         if (latest.current.horizontal) return;
-        session.current = { offset: position.current, dragged: false };
+        session.current = {
+          offset: focusedPosition.current ?? position.current,
+          dragged: false,
+        };
+        focusedPosition.current = null;
+        focusedTarget.current = TextInput.State.currentlyFocusedInput();
       },
       prepare() {
         const saved = session.current;
@@ -48,18 +57,33 @@ export function useDialogScroll(options: DialogScrollOptions) {
       reset() {
         session.current = null;
         position.current = 0;
+        focusedPosition.current = null;
+        focusedTarget.current = null;
       },
       onScroll: ((event) => {
-        if (!session.current && !KeyboardController.isVisible())
-          position.current = Math.max(0, event.nativeEvent.contentOffset.y);
+        if (!session.current && !KeyboardController.isVisible()) {
+          const target = TextInput.State.currentlyFocusedInput();
+          if (
+            target &&
+            target !== focusedTarget.current &&
+            focusedPosition.current === null
+          )
+            focusedPosition.current = position.current;
+          focusedTarget.current = target;
+          if (focusedPosition.current === null)
+            position.current = Math.max(0, event.nativeEvent.contentOffset.y);
+        }
         latest.current.onScroll?.(event);
       }) as NonNullable<DialogScrollOptions["onScroll"]>,
       onScrollBeginDrag: ((event) => {
+        focusedPosition.current = null;
+        focusedTarget.current = TextInput.State.currentlyFocusedInput();
         if (session.current) {
           session.current.dragged = true;
           session.current.restoreOffset = undefined;
           session.current.manualOffset = undefined;
-        }
+        } else
+          position.current = Math.max(0, event.nativeEvent.contentOffset.y);
         latest.current.onScrollBeginDrag?.(event);
       }) as NonNullable<DialogScrollOptions["onScrollBeginDrag"]>,
       onScrollEndDrag: ((event) => {
@@ -78,6 +102,35 @@ export function useDialogScroll(options: DialogScrollOptions) {
           );
         latest.current.onMomentumScrollEnd?.(event);
       }) as NonNullable<DialogScrollOptions["onMomentumScrollEnd"]>,
+      onFocusCapture: ((event) => {
+        if (
+          !latest.current.horizontal &&
+          !session.current &&
+          !KeyboardController.isVisible()
+        )
+          focusedPosition.current = position.current;
+        latest.current.onFocusCapture?.(event);
+      }) as NonNullable<DialogScrollOptions["onFocusCapture"]>,
+      onTouchStartCapture: ((event) => {
+        if (
+          !latest.current.horizontal &&
+          !session.current &&
+          !KeyboardController.isVisible()
+        )
+          focusedPosition.current = position.current;
+        latest.current.onTouchStartCapture?.(event);
+      }) as NonNullable<DialogScrollOptions["onTouchStartCapture"]>,
+      onBlurCapture: ((event) => {
+        if (!session.current) {
+          focusedPosition.current = null;
+          focusedTarget.current = null;
+          position.current = Math.max(
+            0,
+            latest.current.list.current?.getState().scroll ?? position.current,
+          );
+        }
+        latest.current.onBlurCapture?.(event);
+      }) as NonNullable<DialogScrollOptions["onBlurCapture"]>,
     }),
     [],
   );
