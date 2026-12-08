@@ -212,6 +212,29 @@ test.each([
       ).toBe(grow);
       expect(observedList(widgets).props.renderScrollComponent).toBeUndefined();
       await act(() =>
+        keyboard.onStart?.({
+          height: 0,
+          progress: 0,
+          duration: 250,
+          target: 1,
+        }),
+      );
+      // Restore footer spacing during the native closing animation, not after it.
+      expect(
+        StyleSheet.flatten(observedList(widgets).props.ListFooterComponentStyle)
+          ?.flexGrow,
+      ).toBe(1);
+      await act(() =>
+        keyboard.onMove?.({
+          height: 167,
+          progress: 0.5,
+          duration: 250,
+          target: 1,
+        }),
+      );
+      // Long content retains its scroll viewport while native keyboard insets close.
+      if (grow === 0) expect(styles.mock.calls.at(-1)![0]().height).toBe(800);
+      await act(() =>
         keyboard.onEnd?.({ height: 0, progress: 0, duration: 250, target: 1 }),
       );
       expect(styles.mock.calls.at(-1)![0]().height).toBe(800);

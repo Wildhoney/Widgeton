@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { View, StyleSheet, useWindowDimensions } from "react-native";
+import { KeyboardController } from "react-native-keyboard-controller";
 import type { ContentMetrics, ScreenProps, Widget } from "../../types";
 import {
   contentSpacing,
@@ -131,6 +132,7 @@ export function Screen<T extends Widget>({
             ListFooterComponent={
               <InsetEdge
                 edge="bottom"
+                animate={native && KeyboardController.isVisible()}
                 inset={geometry.bottom}
                 slot={ListFooterComponent}
                 onHeight={(height) => {

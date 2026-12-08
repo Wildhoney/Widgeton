@@ -1,5 +1,6 @@
 import { isValidElement } from "react";
 import { View } from "react-native";
+import Animated, { LinearTransition } from "react-native-reanimated";
 import type { InsetEdgeProps } from "../../types";
 /** Renders a list header or footer in normal flow with its live safe-area spacer and optional height measurement. */
 export function InsetEdge({
@@ -7,6 +8,7 @@ export function InsetEdge({
   inset,
   slot: Slot,
   onHeight,
+  animate = false,
 }: InsetEdgeProps) {
   const content = isValidElement(Slot) ? Slot : Slot ? <Slot /> : null;
   const spacer = (
@@ -29,10 +31,15 @@ export function InsetEdge({
       </>
     );
   return onHeight ? (
-    <View onLayout={(event) => onHeight(event.nativeEvent.layout.height)}>
+    <Animated.View
+      layout={animate ? transition : undefined}
+      onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
+    >
       {children}
-    </View>
+    </Animated.View>
   ) : (
     children
   );
 }
+/** Runs footer position changes on the UI thread without changing its natural height measurement. */
+const transition = LinearTransition.duration(180);

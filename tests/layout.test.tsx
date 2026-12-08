@@ -288,12 +288,15 @@ test("all scroll alignments respect the keyboard independently of Mode.Edge", as
     const list = observedListRef(widgets);
     const scroll = jest.spyOn(list, "scrollToKey").mockResolvedValue();
     const index = jest.spyOn(list, "scrollToIndex").mockResolvedValue();
+    const end = jest.spyOn(list, "scrollToEnd").mockResolvedValue();
     await handler.current?.scroll("field", "bottom");
     expect(scroll.mock.calls.at(-1)?.[0].viewOffset).toBe(-300);
     await handler.current?.scroll("field", "center");
     expect(scroll.mock.calls.at(-1)?.[0].viewOffset).toBe(-150);
     await handler.current?.scrollToIndex({ index: 0, viewPosition: 0.25 });
     expect(index.mock.calls.at(-1)?.[0].viewOffset).toBe(-75);
+    await handler.current?.scrollToEnd({ animated: false, viewOffset: 20 });
+    expect(end).toHaveBeenLastCalledWith({ animated: false, viewOffset: -280 });
   } finally {
     keyboard.mockReturnValue(previous);
   }

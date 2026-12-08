@@ -17,6 +17,7 @@ import { keyboardOverlap, ResizeContext, shouldResize } from "../../utils";
 /** Animates short-content height using native keyboard movement frames; preserves long-content dimensions. */
 export function Viewport({
   children,
+  native = false,
   contentHeight,
   windowOffset = 0,
   style,
@@ -88,6 +89,8 @@ export function Viewport({
         if (!changing.value && event.height > 0) {
           destination.value = event.height;
           scheduleOnRN(setKeyboardHeight, event.height);
+        } else if (!changing.value && native && event.height === 0) {
+          scheduleOnRN(setKeyboardHeight, 0);
         }
       },
       onMove(event) {
@@ -119,7 +122,7 @@ export function Viewport({
         }
       },
     },
-    [],
+    [native],
   );
   const animatedStyle = useAnimatedStyle(() => {
     if (frameHeight.value === 0) return { flex: 1 };

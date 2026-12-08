@@ -297,6 +297,19 @@ export type CaretPosition = {
   /** Vertical position in the relevant input or screen coordinate space. */
   y: number;
 };
+/** Native dialog refs and window geometry used to reveal a focused input after keyboard layout settles. */
+export type NativeInputScrollOptions = {
+  /** Enables the correction for vertical native-dialog content. */
+  enabled: boolean;
+  /** Registered widget targets used to identify the currently focused input. */
+  targets: RefObject<TargetRegistry>;
+  /** The active list and its native scroll view. */
+  list: RefObject<LegendListRef | null>;
+  /** Desired space below the full focused input. */
+  offset: number;
+  /** Native dialog window origin relative to the main screen. */
+  windowOffset: number;
+};
 /** Header or footer slot combined with a measured system-inset spacer. */
 export type InsetEdgeProps = {
   /** Whether the spacer belongs before the header or after the footer. */
@@ -307,9 +320,13 @@ export type InsetEdgeProps = {
   slot: WidgetListProps["ListHeaderComponent"];
   /** Reports the total height of the slot and spacer. */
   onHeight?: (height: number) => void;
+  /** Smooths native footer repositioning when keyboard-dependent flexible space returns. */
+  animate?: boolean;
 };
 /** Natural content height and children for the conditionally resizing keyboard viewport. */
 export type ViewportProps = PropsWithChildren<{
+  /** Native sheets animate keyboard avoidance themselves; restore their footer spacing as closing starts. */
+  native?: boolean;
   /** Natural content height used to decide whether resizing above the keyboard is possible. */
   contentHeight: number;
   /** Screen-space origin of a native dialog window, omitted by its local view measurements. */

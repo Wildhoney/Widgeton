@@ -39,6 +39,7 @@ import {
 } from "../../utils";
 import { Screen } from "../screen";
 import { Viewport } from "../viewport";
+import { useNativeInputScroll } from "../../hooks/native-input-scroll/utils";
 
 /** Owns a surface controller, widget targets, and safe geometry, delegating keyboard resizing to the viewport. */
 export function Content<T extends Widget>({
@@ -61,6 +62,13 @@ export function Content<T extends Widget>({
   const keyboard = useKeyboardState();
   const window = useWindowDimensions();
   const geometry = safeGeometry(mode, insets, native);
+  const assureNativeInputVisible = useNativeInputScroll({
+    enabled: native && !props.horizontal,
+    targets,
+    list,
+    offset,
+    windowOffset: insets.top,
+  });
   const { update } = useReanimatedFocusedInput();
   useEffect(() => {
     if (native) return;
@@ -159,7 +167,9 @@ export function Content<T extends Widget>({
       focus: (id, options) => reveal(id, options, true),
       reveal: (id, options) => reveal(id, options),
       assureFocusedInputVisible: () =>
-        keyboardRef.current?.assureFocusedInputVisible(),
+        latest.current.native
+          ? assureNativeInputVisible()
+          : keyboardRef.current?.assureFocusedInputVisible(),
       scrollToIndex: (options) =>
         requireList().scrollToIndex({
           ...options,
@@ -169,7 +179,15 @@ export function Content<T extends Widget>({
             bottomInset() * (options.viewPosition ?? 0),
         }),
       scrollToOffset: (options) => requireList().scrollToOffset(options),
-      scrollToEnd: (options) => requireList().scrollToEnd(options),
+      scrollToEnd: (options) =>
+        requireList().scrollToEnd({
+          ...options,
+          viewOffset:
+            (options?.viewOffset ?? 0) -
+            (latest.current.props.horizontal
+              ? 0
+              : bottomInset() - latest.current.geometry.bottom),
+        }),
       getScrollableNode: () => list.current?.getScrollableNode(),
       getNativeScrollRef: () => list.current?.getNativeScrollRef(),
       navigate(name, params) {
@@ -181,7 +199,7 @@ export function Content<T extends Widget>({
         if (navigation?.canGoBack()) navigation.goBack();
       },
     };
-  }, [dialogs, list, navigation]);
+  }, [dialogs, list, navigation, assureNativeInputVisible]);
   useImperativeHandle(handler, () => controller, [controller]);
   const screen = (
     <Screen
@@ -200,6 +218,7 @@ export function Content<T extends Widget>({
     <SurfaceContext.Provider value={controller}>
       <TargetContext.Provider value={targets.current}>
         <Viewport
+          native={native}
           contentHeight={contentHeight + geometry.viewport}
           windowOffset={native ? insets.top : 0}
           style={{
