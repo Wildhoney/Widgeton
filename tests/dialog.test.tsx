@@ -117,6 +117,7 @@ test("Dialog props update content and pagination without reopening or rerenderin
   const native = Object.values(TrueSheet.instances)[0]!;
   expect(native.present).toHaveBeenCalledTimes(1);
   expect(native.props.scrollableOptions?.keyboardScrollOffset).toBe(16);
+  expect(native.props.scrollableOptions?.contentInsetAdjustment).toBe("never");
   expect(native.props.backgroundColor).toBe("#fff");
   expect(StyleSheet.flatten(native.props.style)?.padding).toBeUndefined();
   const actions = handler.current!.dialog;

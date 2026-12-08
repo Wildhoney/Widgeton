@@ -24,7 +24,7 @@ export function Dialog<T extends Widget>({
   const [visible, setVisible] = useState(false);
   const [presentation, setPresentation] = useState(0);
   const name = useId();
-  const clearance = useInputClearance();
+  const clearance = useInputClearance(true);
   if (children !== undefined)
     throw new Error("Dialog does not accept children.");
   useLayoutEffect(
@@ -83,7 +83,7 @@ export function Dialog<T extends Widget>({
       scrollableRef={list}
       insetAdjustment={mode === Mode.None ? "never" : "automatic"}
       scrollableOptions={{
-        contentInsetAdjustment: mode === Mode.None ? "never" : "automatic",
+        contentInsetAdjustment: "never",
         keyboardScrollOffset: offset + clearance,
         ...options.scrollableOptions,
       }}

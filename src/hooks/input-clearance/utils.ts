@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Platform } from "react-native";
 import {
   useFocusedInputHandler,
   useReanimatedFocusedInput,
@@ -10,7 +11,8 @@ import {
 } from "react-native-reanimated";
 import type { CaretPosition } from "../../types";
 import { caretClearance } from "../../utils";
-export function useInputClearance() {
+export function useInputClearance(native = false) {
+  const nativeAndroid = native && Platform.OS === "android";
   const { input } = useReanimatedFocusedInput();
   const caret = useSharedValue<CaretPosition>({ target: -1, y: 0 });
   const [clearance, setClearance] = useState(0);
@@ -18,7 +20,13 @@ export function useInputClearance() {
     {
       onSelectionChange(event) {
         "worklet";
-        caret.value = { target: event.target, y: event.selection.end.y };
+        const { start, end } = event.selection;
+        // Android's controller coordinates include half a line beyond TrueSheet's caret bottom.
+        const correction =
+          nativeAndroid && start.position === end.position
+            ? (end.y - start.y) / 2
+            : 0;
+        caret.value = { target: event.target, y: end.y - correction };
       },
     },
     [],

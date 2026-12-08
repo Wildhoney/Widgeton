@@ -195,8 +195,10 @@ export function safeGeometry(
   insets: { top: number; bottom: number },
   native = false,
 ): SafeGeometry {
-  if (native || mode === Mode.None)
+  if (mode === Mode.None)
     return { viewport: 0, content: 0, bottom: 0, scroll: 0 };
+  if (native)
+    return { viewport: 0, content: 0, bottom: insets.bottom, scroll: 0 };
   const fixed = Boolean(mode & Mode.Offset);
   return {
     viewport: fixed ? insets.top : 0,

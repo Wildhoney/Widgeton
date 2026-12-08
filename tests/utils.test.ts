@@ -77,11 +77,18 @@ test("Android live bottom inset changes are respected without mode assumptions",
   for (const bottom of [48, 24, 0, 16]) {
     expect(safeGeometry(Mode.Scroll, { top: 0, bottom }).bottom).toBe(bottom);
     expect(safeGeometry(Mode.None, { top: 47, bottom }).bottom).toBe(0);
+    expect(safeGeometry(Mode.Scroll, { top: 47, bottom }, true)).toEqual({
+      viewport: 0,
+      content: 0,
+      bottom,
+      scroll: 0,
+    });
+    expect(safeGeometry(Mode.None, { top: 47, bottom }, true).bottom).toBe(0);
   }
   expect(safeGeometry(Mode.Offset, { top: 47, bottom: 34 }, true)).toEqual({
     viewport: 0,
     content: 0,
-    bottom: 0,
+    bottom: 34,
     scroll: 0,
   });
 });
