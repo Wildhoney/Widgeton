@@ -5,6 +5,7 @@ import { createRef } from "react";
 import { Platform, StyleSheet, Text } from "react-native";
 import * as native from "react-native";
 import {
+  KeyboardEvents,
   useFocusedInputHandler,
   useKeyboardHandler,
   useReanimatedFocusedInput,
@@ -12,7 +13,11 @@ import {
 import * as animated from "react-native-reanimated";
 import { useAnimatedReaction } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { TrueSheet } from "@lodev09/react-native-true-sheet/mock";
+import {
+  TrueSheet,
+  type DetentChangeEvent,
+  type WillDismissEvent,
+} from "@lodev09/react-native-true-sheet/mock";
 import {
   Surface,
   Dialog,
@@ -29,6 +34,86 @@ const listProps = {
   estimatedItemSize: 100,
   showImmediately: true,
 };
+
+test.each([
+  [0, 0],
+  [0, 1],
+  [1, 1],
+  [1, 0],
+])(
+  "dialog at detent %i restores it after keyboard scrolling selects detent %i",
+  async (resting, scrolled) => {
+    const handler = createRef<Handlers<TextWidget>>();
+    const onWillPresent = jest.fn();
+    const onDetentChange = jest.fn();
+    const onWillDismiss = jest.fn();
+    const subscriptions = jest.mocked(KeyboardEvents.addListener);
+    const first = subscriptions.mock.calls.length;
+    const { unmount } = await render(
+      <Surface
+        handler={handler}
+        widgets={[]}
+        render={renderText}
+        {...listProps}
+      >
+        <Dialog
+          id="contact"
+          widgets={[]}
+          render={renderText}
+          sheet={{ onWillPresent, onDetentChange, onWillDismiss }}
+        />
+      </Surface>,
+    );
+    const listeners = subscriptions.mock.calls.slice(first);
+    const emit = (name: "keyboardWillShow" | "keyboardDidHide") => {
+      for (const [event, listener] of listeners)
+        if (event === name)
+          listener({
+            height: name === "keyboardWillShow" ? 335 : 0,
+            duration: 250,
+            timestamp: 0,
+            target: 1,
+            type: "default",
+            appearance: "light",
+          });
+    };
+    const event = (index: number) =>
+      ({
+        nativeEvent: { index, position: 0, detent: index ? 1 : 0.6 },
+      }) as DetentChangeEvent;
+    const sheet = Object.values(TrueSheet.instances)[0]!;
+    let opening: Promise<void> | undefined;
+    await act(() => {
+      opening = handler.current!.dialog.open("contact");
+    });
+    await opening;
+    await act(() => {
+      sheet.props.onWillPresent?.(event(0));
+      sheet.props.onDetentChange?.(event(resting));
+      emit("keyboardWillShow");
+      sheet.props.onDetentChange?.(event(scrolled));
+      // Switching inputs or keyboard types must not replace the saved height.
+      emit("keyboardWillShow");
+      emit("keyboardDidHide");
+    });
+    expect(sheet.resize).toHaveBeenLastCalledWith(resting);
+    expect(onWillPresent).toHaveBeenCalledWith(event(0));
+    expect(onDetentChange).toHaveBeenLastCalledWith(event(scrolled));
+    sheet.resize.mockClear();
+    await act(() => emit("keyboardDidHide"));
+    expect(sheet.resize).not.toHaveBeenCalled();
+    await act(() => {
+      emit("keyboardWillShow");
+      sheet.props.onWillDismiss?.({ nativeEvent: null } as WillDismissEvent);
+      emit("keyboardDidHide");
+    });
+    expect(onWillDismiss).toHaveBeenCalledTimes(1);
+    expect(sheet.resize).not.toHaveBeenCalled();
+    await unmount();
+    for (const subscription of subscriptions.mock.results.slice(first))
+      expect(subscription.value.remove).toHaveBeenCalledTimes(1);
+  },
+);
 
 test.each([
   ["ios", 100, 465, 1],

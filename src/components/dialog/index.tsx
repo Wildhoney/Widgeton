@@ -2,6 +2,10 @@ import { TrueSheet } from "@lodev09/react-native-true-sheet";
 import type { LegendListRef } from "@legendapp/list/react-native";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
+import {
+  KeyboardController,
+  KeyboardEvents,
+} from "react-native-keyboard-controller";
 import type { PendingDialog, DialogProps, Widget } from "../../types";
 import { Mode } from "../../types";
 import { useDialogs } from "../../utils";
@@ -22,6 +26,9 @@ export function Dialog<T extends Widget>({
   const sheet = useRef<TrueSheet>(null);
   const list = useRef<LegendListRef>(null);
   const pending = useRef<PendingDialog | null>(null);
+  const restingDetent = useRef(0);
+  const presented = useRef(false);
+  const keyboard = useRef(false);
   const [visible, setVisible] = useState(false);
   const [presentation, setPresentation] = useState(0);
   const name = useId();
@@ -41,6 +48,8 @@ export function Dialog<T extends Widget>({
               setPresentation((current) => current + 1);
             }),
           async close() {
+            presented.current = false;
+            keyboard.current = false;
             await sheet.current?.dismiss();
             setVisible(false);
           },
@@ -70,6 +79,20 @@ export function Dialog<T extends Widget>({
     },
     [],
   );
+  useEffect(() => {
+    const show = KeyboardEvents.addListener("keyboardWillShow", () => {
+      if (presented.current) keyboard.current = true;
+    });
+    const hide = KeyboardEvents.addListener("keyboardDidHide", () => {
+      if (!presented.current || !keyboard.current) return;
+      keyboard.current = false;
+      void sheet.current?.resize(restingDetent.current);
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
   return (
     <TrueSheet
       {...options}
@@ -88,7 +111,25 @@ export function Dialog<T extends Widget>({
         keyboardScrollOffset: offset + clearance,
         ...options.scrollableOptions,
       }}
+      onWillPresent={(event) => {
+        restingDetent.current = event.nativeEvent.index;
+        presented.current = true;
+        keyboard.current = false;
+        options.onWillPresent?.(event);
+      }}
+      onDetentChange={(event) => {
+        if (!keyboard.current && !KeyboardController.isVisible())
+          restingDetent.current = event.nativeEvent.index;
+        options.onDetentChange?.(event);
+      }}
+      onWillDismiss={(event) => {
+        presented.current = false;
+        keyboard.current = false;
+        options.onWillDismiss?.(event);
+      }}
       onDidDismiss={(event) => {
+        presented.current = false;
+        keyboard.current = false;
         registry.dismissed(id);
         setVisible(false);
         options.onDidDismiss?.(event);
