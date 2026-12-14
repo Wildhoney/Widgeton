@@ -20,16 +20,20 @@ enum Id {
 }
 
 enum Type {
+  OpenComments,
   Comment,
   Loading,
 }
 
 type CommentWidget = Widget<Type.Comment, { body: string }>;
 type LoadingWidget = Widget<Type.Loading, { active: boolean }>;
-type Widgets = CommentWidget | LoadingWidget;
+type OpenCommentsWidget = Widget<Type.OpenComments, { onPress: () => void }>;
+type Widgets = OpenCommentsWidget | CommentWidget | LoadingWidget;
 
 function render(item: Widgets): ReactElement | null {
   switch (item.type) {
+    case Type.OpenComments:
+      return <Button title="Open comments" onPress={item.props.onPress} />;
     case Type.Comment:
       return <Text>{item.props.body}</Text>;
     case Type.Loading:
@@ -53,18 +57,21 @@ function Screen(): ReactElement {
   return (
     <Surface<Widgets>
       handler={handler}
-      widgets={widgets}
+      widgets={[
+        {
+          id: "open-comments",
+          type: Type.OpenComments,
+          props: {
+            onPress: () => void handler.current?.dialog.open(Id.Comments),
+          },
+        },
+        ...widgets,
+      ]}
       render={render}
       mode={Mode.Underlay}
       offset={16}
       threshold={0.5}
       onThreshold={comments.hasMore ? comments.loadNextPage : undefined}
-      ListHeaderComponent={
-        <Button
-          title="Open comments"
-          onPress={() => void handler.current?.dialog.open(Id.Comments)}
-        />
-      }
     >
       <Dialog
         id={Id.Comments}

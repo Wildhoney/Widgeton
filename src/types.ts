@@ -81,6 +81,8 @@ export type WidgetListProps<T extends Widget = Widget> = Omit<
   | "data"
   | "renderItem"
   | "keyExtractor"
+  | "ListHeaderComponent"
+  | "ListHeaderComponentStyle"
   | "stickyHeaderIndices"
   | "stickyHeaderConfig"
   | "onStickyHeaderChange"
@@ -270,10 +272,11 @@ export type ScreenProps<T extends Widget = Widget> = WidgetListProps<T> & {
   frameRef: RefObject<MeasuredTarget | null>;
 };
 /** Widget list options with the ref used by the surface controller. */
-export type InternalListProps<T extends Widget> = WidgetListProps<T> & {
-  /** Mounted LegendList ref shared by the controller and native sheet. */
-  listRef: RefObject<LegendListRef | null>;
-};
+export type InternalListProps<T extends Widget> = WidgetListProps<T> &
+  Pick<LegendListProps<T>, "ListHeaderComponent"> & {
+    /** Mounted LegendList ref shared by the controller and native sheet. */
+    listRef: RefObject<LegendListRef | null>;
+  };
 /** Keyboard scrolling settings shared with the list scroll component. */
 export type ScrollSettingsValue = {
   /** Enables input scrolling when the viewport is not resizing short content. */
@@ -342,8 +345,8 @@ export type InsetEdgeProps = {
   edge: "top" | "bottom";
   /** Live system inset height in points. */
   inset: number;
-  /** Header or footer component or element rendered alongside the inset spacer. */
-  slot: WidgetListProps["ListHeaderComponent"];
+  /** Optional footer component or element rendered alongside the inset spacer. */
+  slot?: WidgetListProps["ListFooterComponent"];
   /** Reports the total height of the slot and spacer. */
   onHeight?: (height: number) => void;
   /** Smooths native footer repositioning when keyboard-dependent flexible space returns. */

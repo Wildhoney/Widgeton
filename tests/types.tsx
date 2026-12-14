@@ -66,6 +66,16 @@ export const oldSafe: ComponentProps<typeof Surface<Items>> = {
   // @ts-expect-error Insets use mode rather than safe.
   safe: Mode.Underlay,
 };
+export const oldHeader: ComponentProps<typeof Surface<Items>> = {
+  ...props,
+  // @ts-expect-error Header content belongs in widgets.
+  ListHeaderComponent: <Text>Tasks</Text>,
+};
+export const oldHeaderStyle: ComponentProps<typeof Surface<Items>> = {
+  ...props,
+  // @ts-expect-error Header styling belongs on its widget.
+  ListHeaderComponentStyle: { paddingTop: 12 },
+};
 
 export const queryCallback: Widget = {
   id: "query",
@@ -90,6 +100,11 @@ export const nestedDialog: ComponentProps<typeof Dialog<Items>> = {
   ...dialogProps,
   // @ts-expect-error A Dialog cannot have children.
   children: <Text>No nesting</Text>,
+};
+export const oldDialogHeader: ComponentProps<typeof Dialog<Items>> = {
+  ...dialogProps,
+  // @ts-expect-error Dialog headers are widgets too.
+  ListHeaderComponent: <Text>Tasks</Text>,
 };
 export const invalidDialog: ComponentProps<typeof Dialog<Items>> = {
   ...dialogProps,

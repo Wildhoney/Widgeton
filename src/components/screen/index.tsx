@@ -28,7 +28,6 @@ export function Screen<T extends Widget>({
   frameRef,
   listRef,
   onContentHeight,
-  ListHeaderComponent,
   ListFooterComponent,
   ListFooterComponentStyle,
   contentContainerStyle,
@@ -121,7 +120,6 @@ export function Screen<T extends Widget>({
               <InsetEdge
                 edge="top"
                 inset={geometry.content}
-                slot={ListHeaderComponent}
                 onHeight={(height) => {
                   metrics.current.header = height;
                   reportHeight();
