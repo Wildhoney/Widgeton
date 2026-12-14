@@ -1,5 +1,6 @@
 import { createRef, type ComponentProps } from "react";
 import { Text } from "react-native";
+import * as Widgeton from "../src";
 import {
   Surface,
   Dialog,
@@ -15,6 +16,8 @@ const widgets: Items[] = [
   { id: "heading", type: "header", props: { title: "Tasks" } },
 ];
 const handler = createRef<Handlers<Items>>();
+// @ts-expect-error Native targets belong to widget data, without a registration hook.
+export const removedTargetHook = Widgeton.useWidgetTarget;
 export function TypedLayout() {
   const localHandler = useHandler<Items>();
   return (

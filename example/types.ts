@@ -1,96 +1,49 @@
-import type { ComponentRef, RefObject } from "react";
-import type { TextInput } from "react-native";
-import { Mode, type Widget, type Handlers } from "widgeton";
-export enum Type {
-  Header,
-  Field,
-  ContactType,
-  ContactField,
-  DialogHeader,
-  DialogClose,
-  Setting,
-}
-export enum Id {
-  Contact,
-  Settings,
-}
-export enum ContactType {
-  Enquiry,
-  Complaint,
-}
-export type ContactField =
-  | "name"
-  | "email"
-  | "subject"
-  | "order"
-  | "date"
-  | "product"
-  | "location"
-  | "reference"
-  | "message"
-  | "resolution";
-export type ContactValues = Record<ContactField, string>;
-export type ContactErrors = Partial<Record<ContactField, string>>;
-export type ContactState = {
-  type: ContactType;
-  values: ContactValues;
-  errors: ContactErrors;
-  message: string;
-  change: (field: ContactField, value: string) => void;
-  switchType: (type: ContactType) => Promise<void>;
-  submit: () => ContactField | undefined;
-};
-export type FormMode = "signin" | "register";
-export type Field =
-  | "name"
-  | "email"
-  | "phone"
-  | "password"
-  | "confirm"
-  | "address"
-  | "city"
-  | "postcode";
-export type Values = Record<Field, string>;
-export type Errors = Partial<Record<Field, string>>;
-export type FormState = {
-  mode: FormMode;
-  layoutMode: Mode;
-  setLayoutMode: (mode: Mode) => void;
-  values: Values;
-  errors: Errors;
-  message: string;
-  change: (field: Field, value: string) => void;
-  switchMode: (mode: FormMode) => void;
-  submit: () => Promise<void>;
-  contact: ContactState;
-  openDialog: (id: Id) => Promise<void>;
-};
-export type InputInstance = ComponentRef<typeof TextInput>;
-export type HeaderWidget = Widget<Type.Header, Record<string, never>>;
-export type FieldWidget = Widget<Type.Field, { field: Field; next?: Field }>;
-export type ContactTypeWidget = Widget<Type.ContactType, Record<string, never>>;
-export type ContactFieldWidget = Widget<
-  Type.ContactField,
-  { field: ContactField; next?: ContactField }
->;
-export type DialogHeaderWidget = Widget<
-  Type.DialogHeader,
-  { title: string; subtitle: string }
->;
-export type DialogCloseWidget = Widget<Type.DialogClose, Record<string, never>>;
-export type SettingWidget = Widget<
-  Type.Setting,
-  { mode: Mode; title: string; description: string }
->;
-export type Widgets =
-  | HeaderWidget
-  | FieldWidget
-  | ContactTypeWidget
-  | ContactFieldWidget
-  | DialogHeaderWidget
-  | DialogCloseWidget
-  | SettingWidget;
+import type { RefObject } from "react";
+import type { Handlers, Widget } from "widgeton";
 
-export type DialogComponentProps = {
+/** Public breed information returned with a cat image profile. */
+export type Breed = {
+  name: string;
+  description?: string;
+  origin?: string;
+  life_span?: string;
+  temperament?: string;
+};
+/** Photo data shared by the feed and its profile drawer. */
+export type Cat = {
+  id: string;
+  url: string;
+  width: number;
+  height: number;
+  breeds?: Breed[];
+};
+export enum Id {
+  Profile,
+  EnquirySent,
+}
+export enum Type {
+  Intro,
+  Cat,
+  Status,
+  Photo,
+  Details,
+  Close,
+  DrawerHeader,
+  Enquiry,
+  Confirmation,
+}
+export type CatWidget = Widget<Type.Cat, { cat: Cat }>;
+export type Widgets =
+  | Widget<Type.Intro, { loading: boolean }>
+  | CatWidget
+  | Widget<Type.Status, { loading: boolean; error: string }>
+  | Widget<Type.Photo, { cat: Cat }>
+  | Widget<Type.Details, { cat: Cat }>
+  | Widget<Type.Close, Record<string, never>>
+  | Widget<Type.DrawerHeader, { title: string; label: string }>
+  | Widget<Type.Enquiry, Record<string, never>>
+  | Widget<Type.Confirmation, { catName: string }>;
+export type CatProfileProps = {
+  cat: Cat | null;
   handler: RefObject<Handlers<Widgets> | null>;
 };

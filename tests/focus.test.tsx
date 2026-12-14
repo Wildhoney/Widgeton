@@ -4,7 +4,7 @@ import { createRef } from "react";
 import { Text } from "react-native";
 import * as keyboard from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Surface, Mode, useWidgetTarget, type Handlers } from "../src";
+import { Surface, Mode, type Handlers } from "../src";
 import * as geometry from "../src/utils";
 
 test("inset changes refresh retained input geometry without remeasuring ordinary widget updates", async () => {
@@ -52,16 +52,12 @@ test("validation can reveal a nested target without focus, or focus it explicitl
   const layout = createRef<Handlers>();
   const focus = jest.fn();
   const target = { current: { focus, measureInWindow: jest.fn() } };
-  function Input() {
-    useWidgetTarget("email", target);
-    return <Text>Email</Text>;
-  }
-  const widgets = [{ id: "email", type: "input", props: {} }];
+  const widgets = [{ id: "email", type: "input", props: {}, target }];
   await render(
     <Surface
       handler={layout}
       widgets={widgets}
-      render={() => <Input />}
+      render={() => <Text>Email</Text>}
       mode={Mode.Edge}
       showImmediately
       estimatedListSize={{ width: 400, height: 600 }}

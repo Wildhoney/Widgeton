@@ -2,7 +2,14 @@ import { useMemo } from "react";
 import { createDialogRegistry, DialogContext } from "../../utils";
 import type { SurfaceProps, Widget } from "../../types";
 import { Content } from "../content";
-/** Owns the dialog registry shared by a surface controller and its declarative child dialogs. */
+/**
+ * Owns the registry shared by a surface and its declarative dialogs.
+ *
+ * @typeParam T - Widget union accepted by the surface.
+ * @param props - Surface content and child dialog declarations.
+ * @returns Sibling content and dialogs beneath one registry provider.
+ * @internal
+ */
 export function SurfaceHost<T extends Widget>({
   children,
   ...props

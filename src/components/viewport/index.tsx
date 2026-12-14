@@ -14,7 +14,15 @@ import {
 import type { MeasuredTarget, ViewportProps, ViewInstance } from "../../types";
 import { keyboardOverlap, ResizeContext, shouldResize } from "../../utils";
 
-/** Animates short-content height using native keyboard movement frames; preserves long-content dimensions. */
+/**
+ * Animates the viewport only when natural content fits above the keyboard.
+ *
+ * @param props - Natural content height, native ownership, window origin, and children.
+ * @returns A measured outer view and keyboard-driven inner viewport.
+ * @remarks Long content retains its height and scrolls. Keyboard-type changes
+ * are smoothed on the UI runtime instead of snapping the layout.
+ * @internal
+ */
 export function Viewport({
   children,
   native = false,

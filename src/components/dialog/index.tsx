@@ -12,7 +12,18 @@ import { nextFrame, useDialogs } from "../../utils";
 import { Content } from "../content";
 import { useInputClearance } from "../../hooks/input-clearance/utils";
 import { useDialogScroll } from "../../hooks/dialog-scroll/utils";
-/** Registers a declarative, keyboard-aware native sheet under its parent Surface. Open it through the shared handler. */
+/**
+ * Registers a native drawer beneath a surface without presenting it immediately.
+ *
+ * @typeParam T - Widget union rendered inside this drawer.
+ * @param props - Stable ID, widget data, shared handler, detents, and native options.
+ * @returns A TrueSheet whose list mounts on presentation and unmounts on dismissal.
+ * @throws If children are supplied, no parent surface exists, IDs collide, or
+ * the handler differs from the parent surface's handler.
+ * @remarks Open through handler.dialog.open. Keyboard dismissal restores the
+ * resting detent and automatic scroll offset; manual drags retain user position.
+ * TrueSheet owns system insets according to mode, without a Widgeton spacer.
+ */
 export function Dialog<T extends Widget>({
   id,
   handler,
@@ -69,6 +80,7 @@ export function Dialog<T extends Widget>({
           resize: (index) => sheet.current?.resize(index) ?? Promise.resolve(),
         },
         handler,
+        presented.current,
       ),
     [registry, id, handler],
   );
@@ -132,9 +144,9 @@ export function Dialog<T extends Widget>({
       scrollableRef={list}
       insetAdjustment={mode === Mode.Edge ? "never" : "automatic"}
       scrollableOptions={{
-        contentInsetAdjustment: "never",
         keyboardScrollOffset: offset + clearance,
         ...options.scrollableOptions,
+        contentInsetAdjustment: mode === Mode.Edge ? "never" : "safe-area",
       }}
       onWillPresent={(event) => {
         restingDetent.current = event.nativeEvent.index;

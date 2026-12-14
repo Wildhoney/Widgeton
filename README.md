@@ -95,8 +95,12 @@ Return your own components from `render`; they can use hooks. `useSurface<Widget
 
 `Mode.Edge` disables safe-area padding. `Mode.Underlay` starts inside the safe area and scrolls behind the top bar. `Mode.Contained` keeps content below it.
 
+Dialogs overlay app navigation. TrueSheet handles the device’s bottom safe area in Underlay and Contained modes; Edge disables it. Widgeton adds no duplicate inset. Keyboard avoidance still works.
+
+For `focus` or `reveal`, set the widget’s `target` to the ref attached to its native input. No registration hook is required.
+
 `offset` sets the space between the focused input and keyboard when scrolling is needed; it defaults to `0`.
 
 When the keyboard closes, a dialog restores its previous height and any automatic scrolling. A manual drag keeps the position you chose.
 
-Requires React 19 and the [native dependencies](./package.json). Providers are automatic. Try the [native forms example](./example/README.md) for keyboard handling, validation, safe-area modes, and drawers.
+Requires React 19 and the [native dependencies](./package.json). Providers are automatic. Try the [cat example](./example/README.md) for an infinite photo feed and a profile drawer.

@@ -35,6 +35,38 @@ const listProps = {
   showImmediately: true,
 };
 
+test("a visible drawer remains controllable after its parent handler is replaced", async () => {
+  const first = createRef<Handlers<TextWidget>>();
+  const second = createRef<Handlers<TextWidget>>();
+  const content = (handler: typeof first) => (
+    <Surface handler={handler} widgets={[]} render={renderText} {...listProps}>
+      <Dialog
+        id="profile"
+        handler={handler}
+        widgets={[]}
+        render={renderText}
+        {...listProps}
+      />
+    </Surface>
+  );
+  const view = await render(content(first));
+  let opening: Promise<void> | undefined;
+  await act(() => {
+    opening = first.current?.dialog.open("profile");
+  });
+  await opening;
+  const sheet = Object.values(TrueSheet.instances)[0]!;
+  await act(() =>
+    sheet.props.onWillPresent?.({
+      nativeEvent: { index: 0, position: 0, detent: 0.6 },
+    } as DetentChangeEvent),
+  );
+  await view.rerender(content(second));
+  expect(sheet.present).toHaveBeenCalledTimes(1);
+  await act(() => second.current?.dialog.close());
+  expect(sheet.dismiss).toHaveBeenCalledTimes(1);
+});
+
 test.each([
   [0, 0],
   [0, 1],
@@ -299,9 +331,12 @@ test("an open dialog updates safe-area protection and scroll alignment without r
     ] as const) {
       insets.mockReturnValue({ top: 54, bottom, left: 0, right: 0 });
       await view.rerender(content(mode));
-      const protectedBottom = mode === Mode.Edge ? 0 : bottom;
+      const protectedBottom = 0;
       expect(sheet.props.insetAdjustment).toBe(
         mode === Mode.Edge ? "never" : "automatic",
+      );
+      expect(sheet.props.scrollableOptions?.contentInsetAdjustment).toBe(
+        mode === Mode.Edge ? "never" : "safe-area",
       );
       expect(
         screen.getAllByTestId("widgeton-safe-top").at(-1)?.props.style.height,
@@ -476,7 +511,9 @@ test("Dialog props update content and pagination without reopening or rerenderin
   const native = Object.values(TrueSheet.instances)[0]!;
   expect(native.present).toHaveBeenCalledTimes(1);
   expect(native.props.scrollableOptions?.keyboardScrollOffset).toBe(16);
-  expect(native.props.scrollableOptions?.contentInsetAdjustment).toBe("never");
+  expect(native.props.scrollableOptions?.contentInsetAdjustment).toBe(
+    "safe-area",
+  );
   expect(native.props.backgroundColor).toBe("#fff");
   expect(StyleSheet.flatten(native.props.style)?.padding).toBeUndefined();
   const actions = handler.current!.dialog;

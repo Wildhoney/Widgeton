@@ -8,7 +8,15 @@ import {
 import { useAnimatedReaction, useSharedValue } from "react-native-reanimated";
 import type { CaretPosition } from "../../types";
 import { caretClearance } from "../../utils";
-/** Tracks caret-to-input clearance so the full input sits above the keyboard rather than only its caret. */
+/**
+ * Tracks the space below a caret needed to reveal its entire native input.
+ *
+ * @param native - Whether TrueSheet owns the input; defaults to false.
+ * @returns Required clearance below the caret in points.
+ * @remarks Android TrueSheet caret coordinates need a collapsed-selection
+ * correction. Measurement runs on the UI runtime and updates React when changed.
+ * @internal
+ */
 export function useInputClearance(native = false) {
   const nativeAndroid = native && Platform.OS === "android";
   const { input } = useReanimatedFocusedInput();

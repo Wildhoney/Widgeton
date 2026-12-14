@@ -80,7 +80,7 @@ test("Android live bottom inset changes are respected without mode assumptions",
     expect(safeGeometry(Mode.Underlay, { top: 47, bottom }, true)).toEqual({
       viewport: 0,
       content: 0,
-      bottom,
+      bottom: 0,
       scroll: 0,
     });
     expect(safeGeometry(Mode.Edge, { top: 47, bottom }, true).bottom).toBe(0);
@@ -88,7 +88,7 @@ test("Android live bottom inset changes are respected without mode assumptions",
   expect(safeGeometry(Mode.Contained, { top: 47, bottom: 34 }, true)).toEqual({
     viewport: 0,
     content: 0,
-    bottom: 34,
+    bottom: 0,
     scroll: 0,
   });
 });

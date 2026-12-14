@@ -35,12 +35,12 @@ test.each([
       } as unknown as LegendListRef,
     };
     const target = { current: { measureInWindow: jest.fn() } };
-    const targets = { current: new Map([["resolution", target]]) };
+    const widgets = [{ id: "resolution", type: "input", props: {}, target }];
     let assure: (() => void) | undefined;
     function Probe() {
       assure = useNativeInputScroll({
         enabled: true,
-        targets,
+        widgets,
         list,
         offset: 16,
         windowOffset: 47,

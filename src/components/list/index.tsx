@@ -8,7 +8,16 @@ import {
   RendererContext,
 } from "../../utils";
 import { renderWidgetItem } from "./utils";
-/** Adapts widget data to LegendList with stable row factories and deduplicated, abortable pagination. */
+/**
+ * Adapts widget data to LegendList and coordinates cancellable pagination.
+ *
+ * @typeParam T - Widget union whose ID and type identify native rows.
+ * @param props - Widgets, renderer, native ref, list options, and pagination callbacks.
+ * @returns The native list beneath a shared renderer context.
+ * @remarks A list-level loader takes priority over the last widget loader.
+ * Pending requests are deduplicated and aborted on ownership changes or unmount.
+ * @internal
+ */
 export function WidgetList<T extends Widget>({
   widgets,
   render,
@@ -43,6 +52,7 @@ export function WidgetList<T extends Widget>({
       }
     });
   }, [key]);
+  /** Starts one loader request per owner key and reports uncancelled failures. */
   const onEndReached = useCallback(
     (info: EndDistance) => {
       if (!load || key === undefined || requests.current.has(key)) return;

@@ -7,22 +7,32 @@ import {
 import type { NativeInputScrollOptions, ViewInstance } from "../../types";
 import { measure } from "../../utils";
 
-/** Rechecks native dialog input geometry after keyboard layout, correcting only remaining overlap. */
+/**
+ * Corrects remaining input overlap after TrueSheet handles keyboard layout.
+ *
+ * @param options - Current widget targets, native list ref, and coordinate offsets.
+ * @returns A stable callback rechecking the focused target's full bounds.
+ * @remarks Stale measurements are discarded if focus or keyboard visibility
+ * changes. Native scroll bypasses temporarily stale LegendList clamping bounds.
+ * @internal
+ */
 export function useNativeInputScroll(options: NativeInputScrollOptions) {
   const { enabled } = options;
   const window = useWindowDimensions();
   const latest = useRef({ ...options, height: window.height });
   latest.current = { ...options, height: window.height };
+  /** Discards measurements if the keyboard closes or focus moves while awaiting native geometry. */
   const assure = useCallback(async () => {
-    const { enabled, targets, list, offset, windowOffset, height } =
+    const { enabled, widgets, list, offset, windowOffset, height } =
       latest.current;
     const keyboard = KeyboardController.state();
     if (!enabled || keyboard.height <= 0 || !list.current) return;
-    const target = [...targets.current.values()].find(
-      (ref) =>
-        ref.current &&
-        findNodeHandle(ref.current as ViewInstance) === keyboard.target,
-    )?.current;
+    const target = widgets.find(
+      (widget) =>
+        widget.target?.current &&
+        findNodeHandle(widget.target.current as ViewInstance) ===
+          keyboard.target,
+    )?.target?.current;
     if (!target) return;
     const box = await measure(target);
     const current = KeyboardController.state();
@@ -41,6 +51,7 @@ export function useNativeInputScroll(options: NativeInputScrollOptions) {
         animated: true,
       });
   }, []);
+  /** Converts measurement failures during unmount into an inert visibility check. */
   const recheck = useCallback(() => {
     void assure().catch(() => {});
   }, [assure]);

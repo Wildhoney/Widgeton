@@ -29,7 +29,7 @@ export type WidgetId = string | number;
 /** Widget alignment within the visible viewport, or a distance in points from its top. */
 export type ScrollPosition = "top" | "center" | "bottom" | number;
 /** Parameters forwarded to the surrounding React Navigation navigator. */
-export type RouteParams = Record<string, unknown>;
+type RouteParams = Record<string, unknown>;
 /** Mounted native view instance used for viewport measurements. */
 export type ViewInstance = ComponentRef<typeof View>;
 /** Measurable native element that may also support imperative focus. */
@@ -47,9 +47,9 @@ export type ThresholdInfo = {
   signal: AbortSignal;
 };
 /** Pagination callback. Return the pending promise to prevent overlapping requests. */
-export type ThresholdHandler = (info: ThresholdInfo) => void | Promise<unknown>;
+type ThresholdHandler = (info: ThresholdInfo) => void | Promise<unknown>;
 /** Pagination trigger, request callback, and optional error reporting shared by surfaces and dialogs. */
-export type ThresholdSettings = {
+type ThresholdSettings = {
   /** Distance from the end as a fraction of viewport length. Defaults to 0.5. */
   threshold?: number;
   /** Loads the next page. Return its promise for deduplication and observe the supplied abort signal. */
@@ -57,7 +57,15 @@ export type ThresholdSettings = {
   /** Receives an uncancelled pagination error and the loader widget id, when applicable. */
   onLoadError?: (error: unknown, id?: WidgetId) => void;
 };
-/** Typed data for one list row. Keep its identity stable and return a component from the surface renderer. */
+/**
+ * Data for one virtualized row, identified independently of its position.
+ *
+ * @typeParam Type - Discriminant used by the application's renderer.
+ * @typeParam Props - Payload belonging to that discriminant.
+ * @remarks Keep IDs stable and preserve unchanged widget object references.
+ * For focus and reveal, attach the same target ref to this widget and its
+ * native input. No registration hook is required.
+ */
 export type Widget<Type = unknown, Props = unknown> = {
   /** Stable identity used by widget controls or dialog presentation. Numeric enums are supported. */
   id: WidgetId;
@@ -65,7 +73,7 @@ export type Widget<Type = unknown, Props = unknown> = {
   type: Type;
   /** Application-owned data passed to the widget renderer. */
   props: Props;
-  /** Native element used by focus or reveal. A registered widget target is used when omitted. */
+  /** Ref attached to the native element used by focus, reveal, and dialog keyboard correction. */
   target?: TargetRef;
   /** Loads the next page. Return its promise for deduplication and observe the supplied abort signal. */
   onThreshold?: ThresholdHandler;
@@ -110,7 +118,7 @@ export type SurfaceProps<T extends Widget = Widget> = Omit<
   children?: ReactNode;
 };
 /** Native TrueSheet presentation options; content and scroll ownership stay with Widgeton. */
-export type DialogOptions = Omit<
+type DialogOptions = Omit<
   TrueSheetProps,
   | "children"
   | "scrollableRef"
@@ -123,15 +131,31 @@ export type DialogOptions = Omit<
   | "name"
   | "style"
   | "detents"
->;
-/** Declarative drawer registered by id beneath a Surface. A dialog cannot contain child dialogs. */
+  | "insetAdjustment"
+  | "scrollableOptions"
+> & {
+  /** Native scroll tuning; safe-area adjustment is owned by the dialog's mode. */
+  scrollableOptions?: Omit<
+    NonNullable<TrueSheetProps["scrollableOptions"]>,
+    "contentInsetAdjustment"
+  >;
+};
+/**
+ * Declarative drawer registered by ID beneath a surface.
+ *
+ * @typeParam T - Widget union rendered inside the drawer.
+ * @remarks Dialogs overlay app navigation. TrueSheet protects the device's bottom
+ * safe area in Underlay and Contained modes; Edge disables that adjustment.
+ * Widgeton adds no duplicate safe-area spacer. Keyboard avoidance remains active.
+ * Mount other dialogs as siblings beneath the same surface.
+ */
 export type DialogProps<T extends Widget = Widget> = Omit<
   SurfaceProps<T>,
   "children" | "id"
 > & {
   /** Stable identity used by widget controls or dialog presentation. Numeric enums are supported. */
   id: WidgetId;
-  /** Declarative dialogs sharing the surface registry. Dialog itself does not accept children. */
+  /** Unsupported: mount dialogs as siblings beneath their parent Surface. */
   children?: never;
   /** Native sheet height stops. Defaults to 60 percent and full height. */
   detents?: TrueSheetProps["detents"];
@@ -139,7 +163,7 @@ export type DialogProps<T extends Widget = Widget> = Omit<
   sheet?: DialogOptions;
 };
 /** Shared controls for registered dialogs. Presentation changes are serialized and only one dialog opens at a time. */
-export type DialogActions = {
+type DialogActions = {
   /** Opens a registered dialog, waiting for any currently open drawer to close. */
   open: (id: WidgetId) => Promise<void>;
   /** Dismisses the currently open dialog. */
@@ -149,7 +173,7 @@ export type DialogActions = {
 };
 /** Native presentation operations registered by an individual dialog. */
 export type DialogControls = {
-  /** Opens a registered dialog, waiting for any currently open drawer to close. */
+  /** Presents this dialog after the parent registry has serialized the request. */
   open: () => Promise<void>;
   /** Dismisses the currently open dialog. */
   close: () => Promise<void>;
@@ -164,11 +188,21 @@ export type DialogRegistry = {
   dismissed: (id: WidgetId) => void;
   /** Shared serialized operations exposed through the parent surface handler. */
   actions: DialogActions;
-  /** Registers native controls and returns a cleanup function. Rejects duplicates and mismatched handlers. */
+  /**
+   * Registers native controls for one dialog.
+   *
+   * @param id - Stable dialog identity within this surface.
+   * @param controls - Native presentation, dismissal, and resize operations.
+   * @param handler - Parent handler identity, or undefined to inherit it.
+   * @param presented - Rebinds an already visible native sheet after ownership changes.
+   * @returns A cleanup callback removing only this registration.
+   * @throws If the ID is duplicated or the supplied handler belongs to another surface.
+   */
   register: (
     id: WidgetId,
     controls: DialogControls,
     handler: unknown,
+    presented?: boolean,
   ) => () => void;
 };
 /** Promise callbacks awaiting a mounted native sheet presentation. */
@@ -180,7 +214,7 @@ export type PendingDialog = {
 };
 /** Optional native target and viewport alignment for imperative focus or reveal. */
 export type FocusOptions = {
-  /** Native element used by focus or reveal. A registered widget target is used when omitted. */
+  /** Overrides the widget's target ref for this focus or reveal call. */
   target?: TargetRef;
   /** Viewport alignment or top distance in points for the selected target. */
   position?: ScrollPosition;
@@ -228,7 +262,7 @@ export type ContentMetrics = {
   header: number;
   /** Measured footer height, including its safe-area spacer. */
   footer: number;
-  /** Whether a native sheet owns keyboard scrolling; in ContentMetrics, the native-reported total content height. */
+  /** Total content height reported by the native scroll view, used before row measurements are available. */
   native: number;
 };
 /** User-supplied vertical spacing included when deciding whether the content fits above the keyboard. */
@@ -247,7 +281,7 @@ export type ListState = Pick<
 >;
 /** Internal surface content options, including native-sheet ownership and a shared list ref. */
 export type ContentProps<T extends Widget = Widget> = SurfaceProps<T> & {
-  /** Whether a native sheet owns keyboard scrolling; in ContentMetrics, the native-reported total content height. */
+  /** Whether a native sheet owns keyboard scrolling instead of Keyboard Controller. */
   native?: boolean;
   /** Mounted LegendList ref shared by the controller and native sheet. */
   listRef?: RefObject<LegendListRef | null>;
@@ -256,7 +290,7 @@ export type ContentProps<T extends Widget = Widget> = SurfaceProps<T> & {
 export type ScreenProps<T extends Widget = Widget> = WidgetListProps<T> & {
   /** Safe-area allocation used by layout and imperative scroll alignment. */
   geometry: SafeGeometry;
-  /** Whether a native sheet owns keyboard scrolling; in ContentMetrics, the native-reported total content height. */
+  /** Whether a native sheet owns keyboard scrolling instead of Keyboard Controller. */
   native: boolean;
   /** Desired gap in points between a focused input and keyboard. Defaults to zero. */
   offset: number;
@@ -297,15 +331,15 @@ export type KeyboardScrollerProps = ScrollViewProps & {
 export type CaretPosition = {
   /** Native focused-input tag used to match caret events to the current input. */
   target: number;
-  /** Vertical position in the relevant input or screen coordinate space. */
+  /** Caret bottom relative to the focused input's top, in points. */
   y: number;
 };
 /** Native dialog refs and window geometry used to reveal a focused input after keyboard layout settles. */
 export type NativeInputScrollOptions = {
   /** Enables the correction for vertical native-dialog content. */
   enabled: boolean;
-  /** Registered widget targets used to identify the currently focused input. */
-  targets: RefObject<TargetRegistry>;
+  /** Current widgets whose target refs identify the focused native input. */
+  widgets: readonly Widget[];
   /** The active list and its native scroll view. */
   list: RefObject<LegendListRef | null>;
   /** Desired space below the full focused input. */
@@ -341,7 +375,7 @@ export type DialogScrollSession = {
 };
 /** Header or footer slot combined with a measured system-inset spacer. */
 export type InsetEdgeProps = {
-  /** Whether the spacer belongs before the header or after the footer. */
+  /** Whether the safe-area spacer precedes widget content or follows the footer. */
   edge: "top" | "bottom";
   /** Live system inset height in points. */
   inset: number;
@@ -381,11 +415,9 @@ export type WidgetInventory<T extends Widget> = {
   /** Last widget with a pagination callback, used when the list has no onThreshold prop. */
   lastLoader: T | undefined;
 };
-/** Mounted native targets registered by widget identity within a surface. */
-export type TargetRegistry = Map<WidgetId, TargetRef>;
 /** Screen-space vertical position and height of a native element. */
 export type MeasuredTarget = {
-  /** Vertical position in the relevant input or screen coordinate space. */
+  /** Element top in screen coordinates, in points. */
   y: number;
   /** Measured native element height in points. */
   height: number;

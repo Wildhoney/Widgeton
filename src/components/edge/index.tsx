@@ -2,7 +2,14 @@ import { isValidElement } from "react";
 import { View } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
 import type { InsetEdgeProps } from "../../types";
-/** Renders a list header or footer in normal flow with its live safe-area spacer and optional height measurement. */
+/**
+ * Combines an internal safe-area spacer with optional footer content.
+ *
+ * @param props - Edge, inset height, footer slot, measurement callback, and animation.
+ * @returns Normal-flow content with optional native layout animation.
+ * @remarks A zero inset still participates in measurement without reserving space.
+ * @internal
+ */
 export function InsetEdge({
   edge,
   inset,

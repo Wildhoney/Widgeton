@@ -18,7 +18,16 @@ import { renderKeyboardScroller } from "../scroller/utils";
 import { InsetEdge } from "../edge";
 import { WidgetList } from "../list";
 
-/** Combines the virtualized widget list, measured natural content, and normal-flow safe-area header and footer. */
+/**
+ * Measures the widget list and composes its internal inset edges.
+ *
+ * @typeParam T - Widget union rendered by the list.
+ * @param props - List callbacks, native refs, safe geometry, and height reporting.
+ * @returns A list whose flexible footer contracts only when content overflows.
+ * @remarks The header is an internal safe-area spacer. User-visible headings
+ * remain widgets. Native dialog geometry contains no extra safe-area padding.
+ * @internal
+ */
 export function Screen<T extends Widget>({
   native,
   geometry,
@@ -45,6 +54,7 @@ export function Screen<T extends Widget>({
     ...props,
     contentContainerStyle,
   });
+  /** Reports intrinsic height instead of footer filler or transient keyboard content height. */
   const reportHeight = useCallback(() => {
     onContentHeight(
       !props.horizontal

@@ -11,7 +11,15 @@ import {
 import type { KeyboardScrollerProps, SetScrollRef } from "../../types";
 import { ScrollSettings } from "../../utils";
 import { useInputClearance } from "../../hooks/input-clearance/utils";
-/** Adds focused-input scrolling and a keyboard-height tail buffer while forwarding list refs and touch callbacks. */
+/**
+ * Adds focused-input scrolling to a regular surface's native scroll view.
+ *
+ * @param props - Native scroll callbacks and React 19 ref forwarded by LegendList.
+ * @returns A Keyboard Controller scroll view with full-input clearance.
+ * @remarks Callback-ref cleanup is preserved. Retained input focus is rechecked
+ * when the keyboard reopens. TrueSheet dialogs use their native scroller instead.
+ * @internal
+ */
 export function KeyboardScroller({ ref, ...props }: KeyboardScrollerProps) {
   const { scrollRef, ...settings } = useContext(ScrollSettings);
   const clearance = useInputClearance();
@@ -38,6 +46,7 @@ export function KeyboardScroller({ ref, ...props }: KeyboardScrollerProps) {
     [],
   );
   const { update } = useReanimatedFocusedInput();
+  /** Shares the native scroller with LegendList and the controller while preserving ref cleanup. */
   const attach = useCallback<SetScrollRef>(
     (value) => {
       local.current = value;

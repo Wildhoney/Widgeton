@@ -21,14 +21,12 @@ import type {
   ContentProps,
   WidgetId,
   FocusOptions,
-  TargetRegistry,
   ViewInstance,
   MeasuredTarget,
   Widget,
 } from "../../types";
 import {
   SurfaceContext,
-  TargetContext,
   keyboardOverlap,
   measure,
   nextFrame,
@@ -41,7 +39,16 @@ import { Screen } from "../screen";
 import { Viewport } from "../viewport";
 import { useNativeInputScroll } from "../../hooks/native-input-scroll/utils";
 
-/** Owns a surface controller, widget targets, and safe geometry, delegating keyboard resizing to the viewport. */
+/**
+ * Connects widget data, imperative controls, native targets, and viewport geometry.
+ *
+ * @typeParam T - Widget union for this local list.
+ * @param props - Surface data, optional shared list ref, and native-sheet ownership.
+ * @returns A measured viewport with local controls and a virtualized screen.
+ * @remarks Targets come from widget data or per-call overrides. Dialog actions
+ * share the parent registry, while scrolling and focus stay local to this list.
+ * @internal
+ */
 export function Content<T extends Widget>({
   native = false,
   listRef,
@@ -50,7 +57,6 @@ export function Content<T extends Widget>({
   offset = 0,
   ...props
 }: ContentProps<T>) {
-  const targets = useRef<TargetRegistry>(new Map());
   const frame = useRef<MeasuredTarget | null>(null);
   const localList = useRef<LegendListRef>(null);
   const list = listRef ?? localList;
@@ -64,7 +70,7 @@ export function Content<T extends Widget>({
   const geometry = safeGeometry(mode, insets, native);
   const assureNativeInputVisible = useNativeInputScroll({
     enabled: native && !props.horizontal,
-    targets,
+    widgets: props.widgets,
     list,
     offset,
     windowOffset: insets.top,
@@ -79,10 +85,12 @@ export function Content<T extends Widget>({
   const latest = useRef({ props, geometry, keyboard, window, native });
   latest.current = { props, geometry, keyboard, window, native };
   const controller = useMemo<Handlers<T>>(() => {
+    /** Requires a mounted local list before imperative scrolling. */
     const requireList = () => {
       if (!list.current) throw new Error("Surface is not mounted.");
       return list.current;
     };
+    /** Computes live bottom occlusion without double-counting keyboard space. */
     const bottomInset = () => {
       const current = latest.current;
       const overlap = frame.current
@@ -97,6 +105,7 @@ export function Content<T extends Widget>({
         ? Math.max(current.geometry.bottom, overlap)
         : current.geometry.bottom;
     };
+    /** Resolves a stable widget ID before delegating alignment to LegendList. */
     const scroll: Handlers<T>["scroll"] = async (id, position = "top") => {
       const current = latest.current;
       const widget = current.props.widgets.find((item) => item.id === id);
@@ -107,6 +116,7 @@ export function Content<T extends Widget>({
         animated: true,
       });
     };
+    /** Mounts, optionally focuses, then aligns the requested native target. */
     const reveal = async (
       id: WidgetId,
       options: FocusOptions = {},
@@ -117,11 +127,7 @@ export function Content<T extends Widget>({
       const widget = latest.current.props.widgets.find(
         (item) => item.id === id,
       );
-      const target = (
-        options.target ??
-        widget?.target ??
-        targets.current.get(id)
-      )?.current;
+      const target = (options.target ?? widget?.target)?.current;
       if (!target)
         throw new Error(`Widget ${String(id)} needs a mounted target ref.`);
       if (focus) {
@@ -216,18 +222,16 @@ export function Content<T extends Widget>({
   );
   return (
     <SurfaceContext.Provider value={controller}>
-      <TargetContext.Provider value={targets.current}>
-        <Viewport
-          native={native}
-          contentHeight={contentHeight + geometry.viewport}
-          windowOffset={native ? insets.top : 0}
-          style={{
-            backgroundColor: StyleSheet.flatten(props.style)?.backgroundColor,
-          }}
-        >
-          {screen}
-        </Viewport>
-      </TargetContext.Provider>
+      <Viewport
+        native={native}
+        contentHeight={contentHeight + geometry.viewport}
+        windowOffset={native ? insets.top : 0}
+        style={{
+          backgroundColor: StyleSheet.flatten(props.style)?.backgroundColor,
+        }}
+      >
+        {screen}
+      </Viewport>
     </SurfaceContext.Provider>
   );
 }

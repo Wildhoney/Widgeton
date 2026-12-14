@@ -3,7 +3,15 @@ import { TextInput } from "react-native";
 import { KeyboardController } from "react-native-keyboard-controller";
 import type { DialogScrollOptions, DialogScrollSession } from "../../types";
 
-/** Restores keyboard-driven scrolling unless a native drag gives scroll ownership to the user. */
+/**
+ * Restores automatic dialog scrolling while preserving deliberate user drags.
+ *
+ * @param options - Local list ref, orientation, and user event callbacks to forward.
+ * @returns Stable keyboard-session controls and native event handlers.
+ * @remarks Focus or touch snapshots precede Android's early native adjustments.
+ * Deferred restoration becomes inert when its session is reset or replaced.
+ * @internal
+ */
 export function useDialogScroll(options: DialogScrollOptions) {
   const position = useRef(0);
   const focusedPosition = useRef<number | null>(null);
@@ -14,6 +22,7 @@ export function useDialogScroll(options: DialogScrollOptions) {
   latest.current = options;
   return useMemo(
     () => ({
+      /** Snapshots the offset before one keyboard session. */
       begin() {
         if (latest.current.horizontal) return;
         session.current = {
@@ -23,6 +32,7 @@ export function useDialogScroll(options: DialogScrollOptions) {
         focusedPosition.current = null;
         focusedTarget.current = TextInput.State.currentlyFocusedInput();
       },
+      /** Freezes the chosen restoration offset before native keyboard insets disappear. */
       prepare() {
         const saved = session.current;
         if (saved)
@@ -34,6 +44,7 @@ export function useDialogScroll(options: DialogScrollOptions) {
               ))
             : saved.offset;
       },
+      /** Returns a guarded callback to restore only this completed session. */
       finish() {
         const saved = session.current;
         return () => {
@@ -54,6 +65,7 @@ export function useDialogScroll(options: DialogScrollOptions) {
             });
         };
       },
+      /** Invalidates deferred restoration when a dialog opens, closes, or unmounts. */
       reset() {
         session.current = null;
         position.current = 0;

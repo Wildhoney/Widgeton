@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useRef } from "react";
+import { createContext, useContext, useRef } from "react";
 import { StyleSheet } from "react-native";
 import { Mode } from "./types";
 import type {
@@ -12,8 +12,6 @@ import type {
   Widget,
   WidgetInventory,
   WidgetRenderer,
-  TargetRegistry,
-  TargetRef,
   WidgetId,
   MeasuredTarget,
   ContentMetrics,
@@ -24,8 +22,6 @@ import type {
 
 /** Shares the renderer without embedding JSX or render closures in widget data. */
 export const RendererContext = createContext<unknown>(null);
-/** Owns native input and validation targets for the nearest surface. */
-export const TargetContext = createContext<TargetRegistry | null>(null);
 /** Exposes the nearest surface controller to rendered widgets. */
 export const SurfaceContext = createContext<unknown>(null);
 /** Marks an existing Widgeton provider environment to avoid redundant native providers. */
@@ -41,11 +37,23 @@ export const ScrollSettings = createContext<ScrollSettingsValue>({
   extraKeyboardSpace: 0,
   scrollRef: undefined,
 });
-/** Creates a nullable surface handler ref without requiring an initial argument. */
+/**
+ * Creates the imperative ref shared by a surface and its dialogs.
+ *
+ * @typeParam T - Widget union accepted by the surface renderer.
+ * @returns A stable ref, initially null and populated while the surface mounts.
+ */
 export function useHandler<T extends Widget = Widget>() {
   return useRef<Handlers<T>>(null);
 }
-/** Resolves numeric vertical padding, row gaps, and minimum content height from user list styles. */
+/**
+ * Resolves numeric list spacing for natural content measurement.
+ *
+ * @param props - Outer, content-container, and column styles to flatten.
+ * @returns Vertical padding, row gap, and minimum height in points.
+ * @remarks Non-numeric spacing contributes zero.
+ * @internal
+ */
 export function contentSpacing(
   props: Pick<
     WidgetListProps,
@@ -69,7 +77,15 @@ export function contentSpacing(
     minimum: number(inner.minHeight),
   };
 }
-/** Calculates natural content height from row measurements and user spacing, excluding keyboard and flex filler. */
+/**
+ * Calculates content height without keyboard buffers or flexible footer space.
+ *
+ * @param state - List row measurements, when the list has mounted.
+ * @param metrics - Measured item, safe-area header, footer, and native heights.
+ * @param spacing - Numeric padding, row gap, and minimum content height.
+ * @returns Natural height in points, or native height until rows are measurable.
+ * @internal
+ */
 export function naturalContentHeight(
   state: ListState | undefined,
   metrics: ContentMetrics,
@@ -95,31 +111,62 @@ export function naturalContentHeight(
     0,
   );
 }
-/** Returns the nearest surface handler for use inside rendered widgets. Throws outside a Surface. */
+/**
+ * Returns the controls for the surface or dialog rendering the current widget.
+ *
+ * @typeParam T - Widget union rendered by the nearest surface.
+ * @returns Local list controls and the parent surface's shared dialog actions.
+ * @throws If called outside a mounted surface's rendered content.
+ * @remarks Dialog widgets receive their own list controls. Return a component
+ * from the renderer to call this hook inside a row.
+ */
 export function useSurface<T extends Widget = Widget>() {
   const layout = useContext(SurfaceContext) as Handlers<T> | null;
   if (!layout)
     throw new Error("useSurface must be used inside Surface widgets.");
   return layout;
 }
-/** Reads the nearest typed widget renderer. Throws when a row has no surface renderer. */
+/**
+ * Reads the renderer supplied to the nearest widget list.
+ *
+ * @typeParam T - Widget union understood by that renderer.
+ * @returns The application's rendering callback.
+ * @throws If a row has no enclosing renderer provider.
+ * @internal
+ */
 export function useWidgetRenderer<T extends Widget>() {
   const render = useContext(RendererContext);
   if (typeof render !== "function")
     throw new Error("Widget rows need a Surface renderer.");
   return render as WidgetRenderer<T>;
 }
-/** Reads the surface-owned dialog registry. Throws when Dialog is mounted outside a Surface. */
+/**
+ * Reads the dialog registry owned by the enclosing surface.
+ *
+ * @returns Registrations and serialized presentation actions for this surface.
+ * @throws If the caller is mounted outside a surface host.
+ * @internal
+ */
 export function useDialogs() {
   const registry = useContext(DialogContext);
   if (!registry) throw new Error("Dialog must be mounted under Surface.");
   return registry;
 }
-/** Creates a serialized dialog registry that rejects duplicate ids and prevents simultaneous drawers. */
+/**
+ * Creates a dialog registry that serializes presentation and dismissal.
+ *
+ * @param handler - Parent surface ref identity used to validate child ownership.
+ * @returns A registry permitting one active dialog and recovering its queue
+ * after rejected operations.
+ * @remarks Registration rejects duplicate IDs and mismatched handlers. Opening
+ * an unknown or unmounted dialog rejects the returned promise.
+ * @internal
+ */
 export function createDialogRegistry(handler: unknown): DialogRegistry {
   const entries = new Map<WidgetId, DialogControls>();
   let active: DialogControls | undefined;
   let queue = Promise.resolve();
+  /** Queues work without allowing a rejection to block the next action. */
   const schedule = (operation: () => Promise<void>) => {
     const result = queue.then(operation);
     queue = result.catch(() => {});
@@ -130,12 +177,13 @@ export function createDialogRegistry(handler: unknown): DialogRegistry {
     dismissed(id) {
       if (active === entries.get(id)) active = undefined;
     },
-    register(id, controls, owner) {
+    register(id, controls, owner, presented = false) {
       if (owner !== undefined && owner !== handler)
         throw new Error("Dialog must use its parent Surface's handler.");
       if (entries.has(id))
         throw new Error(`Duplicate dialog id: ${String(id)}`);
       entries.set(id, controls);
+      if (presented) active = controls;
       return () => {
         if (entries.get(id) === controls) entries.delete(id);
         if (active === controls) active = undefined;
@@ -171,15 +219,35 @@ export function createDialogRegistry(handler: unknown): DialogRegistry {
     },
   };
 }
-/** Builds a type-prefixed identity so numeric and string ids cannot collide in LegendList. */
+/**
+ * Builds a LegendList key that distinguishes numeric IDs from string IDs.
+ *
+ * @param widget - Widget whose stable identity is required.
+ * @returns The ID prefixed with its JavaScript type.
+ * @internal
+ */
 export function widgetKey(widget: Widget) {
   return `${typeof widget.id}:${String(widget.id)}`;
 }
-/** Groups rows by widget type for LegendList measurement and rendering optimizations. */
+/**
+ * Groups list rows by their rendering discriminant.
+ *
+ * @param widget - Widget being classified by LegendList.
+ * @returns Its type converted to a string.
+ * @internal
+ */
 export function widgetType(widget: Widget) {
   return String(widget.type);
 }
-/** Validates unique widget ids and discovers widget-level pagination callbacks. */
+/**
+ * Validates widget identities and discovers pagination callbacks.
+ *
+ * @typeParam T - Widget union being inspected.
+ * @param widgets - Ordered widgets for one list.
+ * @returns Loaders indexed by list key and the last loader as a fallback.
+ * @throws If two widgets in the same list share an ID.
+ * @internal
+ */
 export function inspectWidgets<T extends Widget>(
   widgets: readonly T[],
 ): WidgetInventory<T> {
@@ -198,7 +266,17 @@ export function inspectWidgets<T extends Widget>(
   }
   return { loaders, lastLoader };
 }
-/** Allocates live safe-area insets for the selected mode, leaving native sheets in charge of their top inset. */
+/**
+ * Allocates safe-area spacing without changing keyboard avoidance.
+ *
+ * @param mode - Edge, scrolling underlay, or contained viewport behavior.
+ * @param insets - Current top and bottom system insets in points.
+ * @param native - Whether this is an overlay dialog; defaults to false.
+ * @returns Viewport, content, bottom, and scroll-alignment insets.
+ * @remarks Edge mode and native overlay dialogs return zero for every inset.
+ * Dialog content does not inherit the underlying screen's system-bar spacing.
+ * @internal
+ */
 export function safeGeometry(
   mode: Mode,
   insets: {
@@ -209,10 +287,8 @@ export function safeGeometry(
   },
   native = false,
 ): SafeGeometry {
-  if (mode === Mode.Edge)
+  if (native || mode === Mode.Edge)
     return { viewport: 0, content: 0, bottom: 0, scroll: 0 };
-  if (native)
-    return { viewport: 0, content: 0, bottom: insets.bottom, scroll: 0 };
   const fixed = Boolean(mode & Mode.Contained);
   return {
     viewport: fixed ? insets.top : 0,
@@ -221,7 +297,15 @@ export function safeGeometry(
     scroll: fixed ? 0 : insets.top,
   };
 }
-/** Converts a requested alignment into LegendList positioning while respecting visible safe-area boundaries. */
+/**
+ * Converts widget alignment to LegendList positioning options.
+ *
+ * @param position - Named alignment or distance from the viewport top in points.
+ * @param geometry - Safe-area allocation for the current surface.
+ * @param bottom - Occluded bottom space; defaults to the bottom safe-area inset.
+ * @returns A relative view position and signed offset in points.
+ * @internal
+ */
 export function scrollAlignment(
   position: ScrollPosition,
   geometry: SafeGeometry,
@@ -237,7 +321,17 @@ export function scrollAlignment(
       (typeof position === "number" ? position : 0),
   };
 }
-/** Calculates how much of a measured viewport is covered by the keyboard. Runs on the UI runtime. */
+/**
+ * Calculates the portion of a viewport covered by the keyboard.
+ *
+ * @param height - Viewport height in points.
+ * @param top - Viewport top in screen coordinates.
+ * @param windowHeight - Full screen height in points.
+ * @param keyboard - Keyboard height measured from the screen bottom.
+ * @returns Overlap clamped between zero and the viewport height.
+ * @remarks Callable from the Reanimated UI runtime.
+ * @internal
+ */
 export function keyboardOverlap(
   height: number,
   top: number,
@@ -250,17 +344,41 @@ export function keyboardOverlap(
     Math.min(height, top + height - (windowHeight - keyboard)),
   );
 }
-/** Returns the space below the caret needed to reveal the entire focused input, including multiline fields. */
+/**
+ * Calculates clearance needed below a caret to reveal its entire input.
+ *
+ * @param height - Focused input height in points.
+ * @param caret - Caret bottom relative to the input top.
+ * @returns Remaining input height, clamped to a non-negative value.
+ * @remarks Callable from the Reanimated UI runtime.
+ * @internal
+ */
 export function caretClearance(height: number, caret: number) {
   "worklet";
   return Math.max(0, height - Math.max(0, caret));
 }
-/** Resizes only when natural content fits in the viewport remaining above the keyboard. */
+/**
+ * Checks whether content fits above the keyboard without scrolling.
+ *
+ * @param content - Natural content height, excluding flexible filler.
+ * @param height - Measured viewport height in points.
+ * @param overlap - Keyboard overlap within that viewport.
+ * @returns Whether the viewport can contract around the content.
+ * @remarks Callable from the Reanimated UI runtime.
+ * @internal
+ */
 export function shouldResize(content: number, height: number, overlap: number) {
   "worklet";
   return height > 0 && content + overlap <= height;
 }
-/** Measures native screen-space geometry and rejects if the native callback does not arrive within one second. */
+/**
+ * Measures a mounted native element in screen coordinates.
+ *
+ * @param target - Native element supporting measureInWindow.
+ * @returns A promise resolving to vertical origin and height in points.
+ * @throws The returned promise rejects if measurement takes over one second.
+ * @internal
+ */
 export function measure(target: NativeTarget) {
   return new Promise<MeasuredTarget>((resolve, reject) => {
     const timer = setTimeout(
@@ -273,20 +391,12 @@ export function measure(target: NativeTarget) {
     });
   });
 }
-/** Waits one animation frame so newly mounted or focused native targets can settle before measurement. */
+/**
+ * Waits for the next JavaScript animation frame before measuring native layout.
+ *
+ * @returns A promise resolved by requestAnimationFrame.
+ * @internal
+ */
 export function nextFrame() {
   return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-}
-
-/** Registers a mounted native target for handler focus and reveal calls, removing it on unmount. */
-export function useWidgetTarget(id: WidgetId, target: TargetRef) {
-  const targets = useContext(TargetContext);
-  useLayoutEffect(() => {
-    if (!targets)
-      throw new Error("useWidgetTarget must be used inside Surface.");
-    targets.set(id, target);
-    return () => {
-      if (targets.get(id) === target) targets.delete(id);
-    };
-  }, [id, target, targets]);
 }

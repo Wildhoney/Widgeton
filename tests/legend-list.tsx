@@ -46,6 +46,14 @@ export function observedList(widgets: readonly Widget[]) {
   return list;
 }
 
+export function observedListByTestId(testID: string) {
+  const list = [...mockLists.values()].findLast(
+    (list) => list.props.testID === testID,
+  );
+  if (!list) throw new Error("The widget list has not rendered.");
+  return list;
+}
+
 export function observedListRef(widgets: readonly Widget[]) {
   const ref = observedList(widgets).ref;
   if (!ref || typeof ref === "function" || !ref.current)

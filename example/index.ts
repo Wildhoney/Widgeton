@@ -1,3 +1,3 @@
 import { registerRootComponent } from "expo";
-import { App } from "./components/app";
-registerRootComponent(App);
+import { CatList } from "./components/cat-list";
+registerRootComponent(CatList);

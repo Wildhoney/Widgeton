@@ -1,7 +1,15 @@
 import { memo } from "react";
 import type { Widget, WidgetItemProps, WidgetItemComponent } from "../../types";
 import { useWidgetRenderer } from "../../utils";
-/** Memoized widget row. Renderer context updates still propagate while unchanged widget references skip parent renders. */
+/**
+ * Renders one memoized row through the enclosing list's renderer.
+ *
+ * @typeParam T - Widget union accepted by the renderer.
+ * @param props - Widget data whose reference determines memoization.
+ * @returns Application content without an additional native wrapper.
+ * @remarks Renderer context updates propagate even when the widget is unchanged.
+ * @internal
+ */
 export const WidgetItem = memo(function WidgetItem<T extends Widget>({
   widget,
 }: WidgetItemProps<T>) {
